@@ -3,9 +3,16 @@ id: auth
 token: identity
 name: Autenticação e identidade verificada
 owner: auy-auth
+adoption: critical
 summary: Compõe fluxos OIDC/OAuth2 em identidades verificadas, com assurance e autorização por requisição.
 public:
-  contracts: [AuthFlow, VerifiedIdentity, AuthzPolicy, TokenVault]
+  contracts: [
+    AuthFlow, VerifiedIdentity, Assurance, AssuranceLevel, AuthenticationMethod,
+    SecondFactor, ChallengeHandle, FactorProof, AmrLedger, StepUpPolicy,
+    AccessContext, AccessRequest, Authority, AuthzPolicy, Decision, TokenVault,
+    ReceiptIssuer, ReceiptVerifier, ActionClaim, ReceiptBody, ReceiptId,
+    HashAlgorithm, SignedReceipt, VerifiedReceipt
+  ]
   events:
     - id: IdentityVerified
       schema: event/1
@@ -17,7 +24,7 @@ public:
       order: 1
 data:
   tables: []
-  migrations: migrations/
+  migrations: []
 commands:
   test: cargo nextest run -E 'package(auth-auy)'
   verify: cargo run -p auy -- verify module=auth --strict
@@ -25,7 +32,7 @@ commands:
 read_first: [MODULE.md, auth.contract, login.rs, login.test, assurance.rs]
 invariants:
   - id: auth.verify.always
-    rule: "Toda identidade passa por verificação de iss, aud, exp e assinatura antes de virar VerifiedIdentity."
+    rule: "Toda identidade vira VerifiedIdentity somente após validação do protocolo do provedor: OIDC verifica iss, aud, exp, assinatura e nonce; OAuth-only valida state/PKCE e revalidação /user; nenhum id_token é fabricado."
     test: login.verified_identity_requires_valid_token
   - id: auth.flow.single_use
     rule: "state, nonce e verifier PKCE ficam ligados à sessão e são descartados após uso."
@@ -46,13 +53,13 @@ invariants:
     rule: "VerifiedEmail só existe com email_verified do provedor; domínio de e-mail é política, nunca identidade."
     test: identity.email_requires_verified_claim
   - id: auth.no_crypto_owned
-    rule: "O crate não implementa JWT, JWKS, HTTP ou criptografia; isso fica em openidconnect/oauth2."
+    rule: "O núcleo não implementa JWT, JWKS, HTTP, KDF ou criptografia; isso fica em openidconnect/oauth2 e nos adaptadores opcionais (auth-auy-receipts etc.)."
     test: boundary.imports
   - id: auth.status.semantic
     rule: "Estados locked, expiring, expired, recovery-available e logged-out viajam no SemanticNode com lang."
     test: semantic.auth_states_exhaustive
   - id: auth.no_password_hostile_rules
-    rule: "paste/autofill permitidos; ≥64 caracteres; ≥10 tentativas; ≥2 meios; sem KBA, biometria única ou SMS único."
+    rule: "Paste/autofill permitidos; senha ≥64 caracteres, espaços e Unicode; ≥10 tentativas; ≥2 meios; sem KBA, biometria única ou SMS único."
     test: auth.usable_credentials
 ---
 
@@ -64,6 +71,7 @@ invariants:
 - Novo estado de sessão: `SemanticNode.status` existente; projeção nova exige projetor em `ProjectionKind::ALL`.
 - Novo meio de autenticação (ex.: certificado): exige ADR, invariante própria e atualização de `auth.no_crypto_owned`; adiado até o gatilho de `docs/design/03-provedores-e-meios.md`.
 - Integração com o router: seguir `docs/design/07-consumo-do-router.md`; o núcleo continua sem dependência de router, HTTP, cookie ou crypto, e o root/adaptador implementa `Authorizer::decide` e `ConfirmationLedger`.
+- View de login/OTP/passkey: usar `template-auy` 0.4.0 + `html-auy` 0.4.0 no root (`FieldState`, `Field::input`, `Autocomplete`, `InputMode`, `EnterKeyHint`, `Autocapitalize`, `Autocorrect`, `ShellData::status_id`); a view não abre sessão, não valida credencial, não decide MFA e não emite cookie/CSRF.
 
 ## Não fazer
 - Não implementar OAuth, OIDC, JWT, JWKS, HTTP ou cookies criptográficos.

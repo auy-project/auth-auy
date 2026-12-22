@@ -1,7 +1,7 @@
 # Referências: sessão no ecossistema Rust e WebAuthn
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md).
+> [`SOURCES.md`](SOURCES.md).
 
 Fontes: `_ref/axum-login`, `_ref/tower-sessions`, `_ref/webauthn-rs`, `_ref/SimpleWebAuthn`.
 

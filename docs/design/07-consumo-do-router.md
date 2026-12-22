@@ -5,6 +5,9 @@
 > referência desta integração (ver [`../../../router-auy/MODULE.md`](../../../router-auy/MODULE.md),
 > [`USAGE.md`](../../../router-auy/USAGE.md) e
 > [`ADR 0018`](../../../router-auy/docs/adr/0018-autorizacao-assincrona-grant-e-cookies-de-auth.md)).
+> Para a view, `template-auy` 0.4.0 e `html-auy` 0.4.0 fornecem os primitivos de formulário,
+> `FieldState` e live region descritos em [`06`](06-integracao-web-e-empacotamento.md) e em
+> [`template-auy/docs/usage/README.md`](../../../template-auy/docs/usage/README.md).
 > **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../MAIA-manifest/manifesto/`; em
 > divergência, o manifesto e o `MODULE.md` prevalecem.
 > **Relacionado:** [`04-mfa-assurance-e-liberacao.md`](04-mfa-assurance-e-liberacao.md),
@@ -161,6 +164,33 @@ Regras de borda:
   superfície os declarar; o adaptador não depende de `auth = public` para headers/CSRF. O logout
   limpa cookies e sessão no store e responde conforme `06`; nunca é `GET` mutável.
 
+### 2.5 Formulário HTML e live region (`template-auy` 0.4.0)
+
+O root monta login, OTP, step-up e status com `template-auy` 0.4.0 sobre `html-auy` 0.4.0; a view
+não recebe `Request`, não abre sessão e não decide MFA. O contrato da view é HTML tipado:
+
+- `template_auy::prelude::*` reexporta `view!`, `Form`, `CsrfToken`, `CsrfField`, `Field`,
+  `FieldName`, `FieldState`, `Autocomplete`, `InputMode`, `EnterKeyHint`, `Autocapitalize`,
+  `Autocorrect` e `InputType`.
+- `Field::input`/`Field::text`/`Field::select`/`Field::textarea`/`Field::checkbox` geram
+  `label`/`id`/`name`/`aria-*` coerentes; `Field::input(..., InputType::Password, ...)` nunca
+  emite `value`. `FieldState` tipa `autocomplete`, `inputmode`, `enterkeyhint`, `spellcheck`,
+  `autocapitalize`, `autocorrect`, `autofocus`, `help` e `error` (este liga `aria-invalid` e
+  `aria-describedby`).
+- `view!` aceita os atributos globais tipados da spec de `html-auy` 0.4.0; `html_auy::audit` cobra
+  `autofocus_unique` no documento final. A view não traz script inline nem cerimônia WebAuthn/OTP.
+- Live region: `PartialResponse::live_region(Id)` define o alvo de atualização parcial e
+  `ShellData::status_id(Id)` move o `id` da região persistente (padrão `status`) para evitar
+  colisão; o root declara a região antes da mudança e rejeita `id` duplicado.
+- `Form`/`CsrfToken`/`CsrfField` são metadados de formulário; o token real, a validação em tempo
+  constante, o cookie e a sessão continuam no router/root (`CsrfConfig`). `Form::open` declara o
+  `POST` para rota interna; logout/step-up mutantes nunca usam `GET`.
+- Mensagens de erro e status exibidas pela view são escolhidas pelo root com texto uniforme, sem
+  PII/segredo; a superfície continua operável sem JavaScript para o envio básico.
+
+A receita concreta de login/OTP/passkey está em
+[`template-auy/docs/usage/README.md`](../../../template-auy/docs/usage/README.md).
+
 ## 3. O que o router espera do root/adaptador de auth
 
 1. **Autoridade por requisição, não por middleware global.** Uma única `AuthzPolicy` decide para
@@ -194,7 +224,9 @@ Regras de borda:
 
 - Nada deste documento foi compilado, executado ou homologado no `auth-auy`; o crate e seus
   adaptadores ainda não existem. O `router-auy` 0.4.0 tem os testes e a superfície descritos no
-  ADR 0018, mas a ponte concreta `auth-auy ↔ router-auy` é trabalho futuro.
+  ADR 0018, e `template-auy` 0.4.0/`html-auy` 0.4.0 têm os testes de formulário/autenticação de
+  campo, mas a ponte concreta `auth-auy ↔ router-auy` e o preenchimento pelo adaptador continuam
+  trabalho futuro. Evidência de navegador/AT real segue manual mesmo para os primitivos de view.
 - `AuthContext` do router entrega `operation`, `path` e headers, mas não parâmetros tipados nem
   `TenantId`; a forma de obter `ResourceRef`/`TenantScope` para autorização por objeto é decisão
   de contrato/ADR do adaptador. Não criar parser de path ou tenant aberto dentro da política.

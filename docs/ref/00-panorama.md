@@ -1,7 +1,7 @@
 # Panorama: como 39 referências tratam autenticação
 
 > **Status: levantamento de estudo, não contrato.** As fontes são clones rasos fixados por commit em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md). As citações valem para os commits capturados.
+> [`SOURCES.md`](SOURCES.md). As citações valem para os commits capturados.
 > Levantamentos por tema: [JOSE](01-jose-jwk-jws.md) · [OAuth2/OIDC](02-oauth-oidc.md) ·
 > [servidores de identidade](03-servidores-identidade.md) · [sessão Rust/WebAuthn](04-sessao-rust-webauthn.md) ·
 > [aplicações full stack](05-aplicacoes-fullstack.md) · [MFA/step-up/assurance](06-mfa-stepup-assurance.md) ·

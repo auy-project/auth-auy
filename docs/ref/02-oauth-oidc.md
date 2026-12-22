@@ -1,7 +1,7 @@
 # Referências: clientes OAuth2/OIDC e relying party
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md).
+> [`SOURCES.md`](SOURCES.md).
 
 Fontes: `_ref/oauth2-rs`, `_ref/openidconnect-rs`, `_ref/openid-client`, `_ref/golang-oauth2`,
 `_ref/oauth2-proxy`.

@@ -67,20 +67,20 @@ pub struct Assurance {
     pub source: AssuranceSource, // Provider, Policy, Evidence(EvidenceRef)
 }
 
-pub enum AmrMethod {
+pub enum AuthenticationMethod {
     Password, Totp, WebAuthn, RecoveryCode, Otp { channel: OtpChannel },
     MagicLink, Federated, Unknown, // desconhecido não eleva nem conta como fator
 }
 
 pub struct FactorProfile {
-    pub method: AmrMethod,
+    pub method: AuthenticationMethod,
     pub mfa_equivalent: bool,      // pode ser fator primário forte?
     pub step_up_eligible: bool,    // default false para RecoveryCode
     pub phishing_resistant: bool,  // declarado por política/adaptador
 }
 
 pub struct AmrEntry {
-    pub method: AmrMethod,
+    pub method: AuthenticationMethod,
     pub level: AssuranceLevel,
     pub completed_at: Timestamp,
     pub purpose: ProofPurpose, // Login, StepUp, Enrollment
@@ -95,7 +95,7 @@ pub struct AmrLedger {
 - `AmrLedger` tem operações puras: `latest_proof()`, `max_level()`, `has_method()`,
   `freshness_for(method, now)`, `amr_claim()` (dedup preservando ordem). O timestamp de frescor de
   step-up é o da prova mais recente elegível, não o login primário.
-- `AmrMethod` é fechado; `Unknown` não carrega string arbitrária nem conta como segundo fator. O
+- `AuthenticationMethod` é fechado; `Unknown` não carrega string arbitrária nem conta como segundo fator. O
   adaptador pode registrar o nome upstream em auditoria fora do contrato.
 - `AssuranceSource` impede que o mesmo número `Aal2` signifique coisas incompatíveis: o consumidor
   sabe se veio do provedor, de política local ou de evidência.
@@ -148,15 +148,15 @@ pub trait SecondFactor: Send + Sync {
 
 ```rust
 pub struct StepUpPolicy {
-    pub min_level: AssuranceLevel,
-    pub max_age: Duration,             // sem default de framework; callers escolhem
-    pub allowed_methods: MethodSet,
+    min_level: AssuranceLevel,
+    max_age: Duration,             // construtor exige; sem Default de framework
+    allowed_methods: MethodSet,
 }
 
 pub enum StepUpOutcome {
     Satisfied,
-    ChallengeRequired { policy: StepUpPolicy, eligible: Vec<AmrMethod> },
-    EnrollmentRequired { eligible: Vec<AmrMethod> },
+    ChallengeRequired { policy: StepUpPolicy, eligible: Vec<AuthenticationMethod> },
+    EnrollmentRequired { eligible: Vec<AuthenticationMethod> },
     NotConfigured,                     // política exige fator, nenhum adaptador registrado
     Denied { reason: DenyReason },
 }
@@ -164,9 +164,10 @@ pub enum StepUpOutcome {
 
 Semântica recomendada (ADR pendente):
 
-- `now - proved_at >= max_age` é **stale** (comparação inclusiva); `max_age = 0` é significativo e
+- `now - completed_at >= max_age` é **stale** (comparação inclusiva); `max_age = 0` é significativo e
   exige prova nova.
-- `auth_time`/prova ausente ou não parseável **falha fechado** (`ChallengeRequired`/`Deny`).
+- `auth_time`/prova ausente, não parseável ou no futuro além do skew configurado **falha fechado**
+  (`ChallengeRequired`/`Deny`).
 - Se a conta tem segundo fator, só prova de fator de força equivalente conta; prova de primeiro
   fator não satisfaz step-up. Se ainda não tem, o primeiro fator pode ser pedido no step-up (modelo
   `sui-id` RFC 154), sem transformar isso em assurance alta.
@@ -176,10 +177,10 @@ Semântica recomendada (ADR pendente):
   escolhido, anexa a prova ao ledger e só então o destino reavalia a ação.
 
 **Garantia de compilação proposta:** `StepUpPolicy` não tem `Default`; seu construtor exige
-explicitamente `min_level` e `Freshness` (ou `Duration`), `Decision::StepUp` só aceita política
-com frescor definido, e `Freshness::within(0)` só existe por chamada explícita. Campos são
-privados; `Assurance` só nasce com `AssuranceSource`; `VerifiedIdentity`, `SessionView` e
-`AmrLedger` não são construíveis pelo consumidor. Cada regra vira fixture `tests/ui` com `.stderr`
+explicitamente `min_level`, `max_age: Duration` e `allowed_methods`, com campos privados;
+`Decision::StepUp` só aceita política com frescor definido e `max_age = Duration::ZERO` só existe
+por chamada explícita. `Assurance` só nasce com `AssuranceSource`; `VerifiedIdentity`, `SessionView`
+e `AmrLedger` não são construíveis pelo consumidor. Cada regra vira fixture `tests/ui` com `.stderr`
 revisado e `tests/ui-pass` correspondente; a toolchain é pinada para o golden de diagnóstico.
 
 ### 4.3 Sessão
@@ -206,39 +207,16 @@ credencial/fator deve invalidar sessões que dependiam dele (epoch/versão no st
 
 ### 4.5 Liberação de acesso
 
-```rust
-pub enum Authority {
-    Human(HumanSession),               // VerifiedIdentity + SessionView
-    Delegated(VerifiedDelegation),     // extensão de 02-integracao-ia-profunda.md
-}
-
-pub struct AccessContext {
-    authority: Authority,
-    mandate: Option<VerifiedMandate>,
-}
-
-pub trait AuthzPolicy {
-    fn decide(&self, context: &AccessContext, request: &AccessRequest) -> Decision;
-}
-
-pub enum Decision {
-    Permit,
-    Deny { reason: DenyReason },
-    StepUp { policy: StepUpPolicy },
-    RequireEnrollment { factors: FactorSet },
-    Review { reason: ReviewReason },
-    Confirm { effect: EffectClass },
-}
-```
+`Authority`, `AccessContext`, `AccessRequest`, `AuthzPolicy` e `Decision` são definidos uma única
+vez em [`02`](02-integracao-ia-profunda.md) §5; este desenho fixa a semântica de assurance:
 
 - Camadas: anônimo → autenticado (AAL1) → MFA/step-up (AAL2) → fator phishing-resistant/atestado
   (AAL3, só com política e evidência declaradas) → ação consequente com `Confirm`/`dry-run`. A
   camada é **política por requisição**, não propriedade da sessão.
 - `AccessContext` é a única entrada de autoridade: humano e agente passam pela mesma `AuthzPolicy`;
   não existe `AgentAuthzPolicy` paralelo. `Authority::Human` carrega `VerifiedIdentity` +
-  `SessionView`; `Authority::Delegated` e `VerifiedMandate` são definidos em
-  [`02-integracao-ia-profunda.md`](02-integracao-ia-profunda.md), com campos privados e construtor
-  do adaptador/root.
+  `SessionView`; `Authority::Delegated` e `VerifiedMandate` têm campos privados e construtor do
+  adaptador/root.
 - `AccessRequest` tipado (ação, recurso, escopo `Global`/`Tenant` explícito, classe de efeito,
   atributos já normalizados); sem `Value`/string livre e tenant nunca inferido de header/query.
   Default deny; erro do adaptador ou política ausente ⇒ `Deny`.
@@ -270,7 +248,7 @@ pub enum Decision {
 
 - `rp_id` e origens esperadas vêm da configuração do servidor, nunca do request nem de
   `window.location.hostname`; HTTPS é obrigatório (localhost de desenvolvimento é exceção
-  explícita). A asserção/atestacão só é aceita se o desafio, RP ID, origem e cerimônia forem os
+  explícita). A asserção/atestação só é aceita se o desafio, RP ID, origem e cerimônia forem os
   do servidor, com desafio CSPRNG de uso único e TTL curto.
 - O adaptador verifica a asserção e persiste `up`/`uv`, credencial, contador e `userHandle`; a
   política decide se `uv` é exigida para o nível/fator. Login discoverable só é aceito se a
@@ -279,9 +257,12 @@ pub enum Decision {
   credencial ativa. `AAGUID`, flags de backup/sincronização e atestação são UX/sinal, nunca
   assurance; contador zero ou crescente não é prova isolada contra clone em passkey sincronizada.
 - Conta inexistente ou sem passkey não recebe `allowCredentials` diferente: a resposta pública é
-  uniforme. A Signal API do navegador, se adotada, é opcional, só no 404 pré-autenticação, com
-  rate-limit e fallback; não substitui desafio/verificação no servidor. Detalhes de UI e detecção
-  de capacidade ficam em [`06`](06-integracao-web-e-empacotamento.md).
+  uniforme. A Signal API do navegador, se adotada, é opcional e só é chamada após resposta `404`
+  explícita para credencial desconhecida dentro do fluxo correspondente (login ou step-up), com
+  rate-limit e fallback; nunca em outro erro e não substitui desafio/verificação no servidor.
+  Detalhes de UI, da superfície tipada (`template-auy` 0.4.0 + `html-auy` 0.4.0:
+  `FieldState`, `Field::input`, `Autocomplete`, `InputMode`, `EnterKeyHint` e
+  `ShellData::status_id`) e detecção de capacidade ficam em [`06`](06-integracao-web-e-empacotamento.md).
 - TOTP: segredo de entropia suficiente fica no cofre, o passo aceito é gravado atomicamente e
   rejeitado em replay, a janela de skew é explícita e limitada, e o mesmo caminho de rate-limit
   e falha uniforme se aplica. Recovery code segue a regra de 256 bits/Argon2id/uso único atômico
@@ -316,7 +297,7 @@ pub enum Decision {
 - `HardeningPolicy` não tem `Default`; adaptador de fator exige `HardeningPolicy` explicitamente
   na construção (ou preset nomeado chamado pelo consumidor). Omitir não compila.
 - Rotas não autenticadas não expõem variante de erro que distinga existência; `EnrollmentRequired`
-  só existe no caminho que recebe `VerifiedIdentity`. `StepUpPolicy` exige `Freshness`; `AuthzPolicy`
+  só existe no caminho que recebe `VerifiedIdentity`. `StepUpPolicy` exige `max_age` explícito; `AuthzPolicy`
   é obrigatória no composition root, sem fallback `Permit`; `AccessRequest` exige escopo explícito
   (`global` ou `tenant`) e `Decision::Deny`/`Review` exigem `DenyReason`/`Reason`.
 - Cada uma dessas regras precisa de fixture `tests/ui` com `.stderr` revisado e par
@@ -382,7 +363,6 @@ O contrato deve compilar sem nenhum fator concreto e sem dependência criptográ
 | `auth.factor.webauthn_single_use` | Cerimônia é consumida uma vez e ligada ao sujeito | `webauthn.ceremony_single_use` |
 | `auth.factor.webauthn_rp_uv` | RP ID/origem vêm do servidor; `uv` é verificado e persistido; step-up usa credencial do usuário ativo; AAGUID não eleva assurance | `webauthn.rp_id_server_fixed`, `webauthn.uv_server_persisted`, `webauthn.step_up_allowlist_active_user`, `webauthn.aaguid_not_security` |
 | `auth.factor.webauthn_discoverable` | Login discoverable só quando a política permite; `userHandle` resolve ao subject/credencial ativa; desafio ligado a RP/origem/cerimônia | `webauthn.discoverable_login_policy`, `webauthn.user_handle_matches_subject`, `webauthn.challenge_binding` |
-| `auth.factor.webauthn_signal_api` | Signal API é opcional, só 404 pré-auth, com rate-limit e fallback | `webauthn.signal_api_preauth_404`, `webauthn.signal_api_ratelimited` |
 | `auth.risk.only_raises` | Sinal ausente/erro não reduz assurance | `risk.only_raises_requirement` |
 | `auth.assurance.no_inference` | Sessão/`amr` não eleva assurance sem fonte declarada | `assurance.never_inferred_from_session` |
 | `auth.authz.deny_by_default` | Ação não coberta nega; `StepUp` não é `Permit` | `authz.deny_by_default`, `authz.step_up_not_permit` |
@@ -425,34 +405,22 @@ Nenhum teste existe ainda; a tabela é backlog de prova, não resultado.
   (`ADR-auth-015`).
 - **WebAuthn/passkeys:** RP ID/origem no servidor, desafio single-use, `up`/`uv` verificados e
   persistidos, `allowCredentials`/`userHandle` restritos ao usuário ativo no step-up, AAGUID só
-  UX; Signal API opcional e apenas no 404 pré-auth com rate-limit (`06:2.2`).
+  UX; Signal API opcional, apenas após `404` explícito no fluxo correspondente, com rate-limit e
+  fallback (`06:2.2`).
 
 ## 10. Bibliotecas de referência — escolha recomendada
 
-Levantamento completo em [`06`](../ref/06-mfa-stepup-assurance.md) e [`07`](../ref/07-autorizacao-e-risco.md).
-Em resumo:
+O levantamento completo, por linguagem e com commits fixados, está em
+[`06`](../ref/06-mfa-stepup-assurance.md) e [`07`](../ref/07-autorizacao-e-risco.md). Neste
+desenho ficam só as escolhas que atravessam a fronteira:
 
-| Linguagem | Projeto | Papel no desenho | Uso recomendado |
-|---|---|---|---|
-| Rust | `authkestra` | Motor de auth + features por fator + reproof/step-up | Referência conceitual; evitar `Identity.attributes` stringly e continuação sem estado |
-| Rust | `garrison` | Ledger `AmrEntry`, `RequiredActionProvider`, recovery | Referência de ledger; rejeitar estado global e defaults fail-open |
-| Rust | `sui-id` | Regra de step-up reavaliada na transação, `authorize` puro | Referência de frescor/força atual e política pura; rejeitar assurance inferida de método |
-| Rust | `keyring` | Assurance, `RequireFreshVerification`, risk/actions | Referência de política de frescor/risco; multi-linguagem (PHP/Go/Rust) |
-| Rust | `kirino` | MFA policy/journey, RBAC/dynamic risk | Referência de política pura e “risco só eleva” |
-| Rust | `totp-rs` | TOTP/HOTP upstream | Adotar em adaptador; persistir passo aceito |
-| Rust | `webauthn-rs` | RP WebAuthn/passkeys | Adotar em adaptador; estado de cerimônia no servidor |
-| Rust | `passkey-rs` | Autenticador/cliente CTAP2 | Só se o produto for autenticador/cliente; não é RP server |
-| Rust | `kanidm` | IDP/identidade central | Referência de domínio ou IDP externo; não embutir como lib |
-| Rust | `cedar` | Política declarativa Rust | Primeiro adaptador opcional de `AuthzPolicy` |
-| Rust | `casbin-rs` | ACL/RBAC/ABAC | Alternativa leve; cuidar de validação e default allow |
-| Go | `kratos`, `zitadel`, `authelia`, `hanko`, `openfga`, `opa` | IDP/MFA/ReBAC/política | Referências de produção e serviços externos opcionais |
-| Java | `keycloak`, `supertokens-core` | IDP/MFA/sessão | Referências e provedores externos OIDC |
-| Python | `django-otp`, `authentik` | MFA/throttle/flows | Referências de throttle/lote e integração |
-| TS/JS | `better-auth`, `next-auth`, `lucia`, `SimpleWebAuthn`, `jose`, `openid-client` | Auth framework/OIDC/JOSE | Referências de adapter/sessão e WebAuthn |
-| Elixir/PHP | `pow`, `keyring` | Sessão/assurance multi-linguagem | Referências conceituais |
-
-Candidatas futuras para certificado digital, somente após o gatilho de `03`: `x509-cert`,
-`rustls-webpki`, `openssl`/bindings e bibliotecas de CMS; nenhuma entra hoje.
+- **Adaptadores Rust:** `totp-rs` (TOTP, gravando o passo aceito), `webauthn-rs` (RP WebAuthn, com
+  estado de cerimônia server-side), `passkey-rs` só para autenticador/cliente CTAP2 e `cedar` como
+  primeiro adaptador opcional de `AuthzPolicy`; `casbin-rs`, OpenFGA e OPA ficam como alternativas
+  conforme o modelo de política. `kanidm` e serviços Go/Java são IDPs externos, não bibliotecas
+  embutidas.
+- **Candidatas condicionais:** `x509-cert`, `rustls-webpki`, `openssl`/bindings e CMS só depois do
+  gatilho de certificado em [`03`](03-provedores-e-meios.md); nenhuma entra hoje.
 
 ## 11. Limites honestos
 

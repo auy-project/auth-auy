@@ -1,8 +1,8 @@
 # auth-auy — provedores e meios de autenticação
 
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
-> **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../AIOA-thesis/tese/`; em divergência, o
-> manifesto prevalece.
+> **Norma:** [`../../MODULE.md`](../../MODULE.md), `MAIA-manifest/manifesto/` (03, 07, 23) e
+> `project-guidelines/docs/06-superficie-publica.md`; em divergência, o manifesto prevalece.
 > **Referências de estudo:** [`../ref/00-panorama.md`](../ref/00-panorama.md).
 > **Integração de borda:** cookies, headers, redirects, CSRF, UI e HTTP em
 > [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md); consumo e
@@ -64,7 +64,7 @@ Notas:
 | R10 | Pelo menos dois meios de autenticação; certificado nunca é o único meio. | invariante `auth.no_password_hostile_rules` (parte "≥2 meios") |
 | R11 | `redirect_uri` exato e registrado; sem wildcard, fragmento, credenciais ou reconstrução a partir do request; `returnTo` validado por parser de origem/caminho permitido (sem “site” amplo), nunca `startsWith`/`includes`. | adaptador/root; `login.redirect_uri_exact`, `login.return_to_allowlist` |
 | R12 | Todo OAuth/OIDC usa authorization code + PKCE `S256`; sem implicit/hybrid; `state`/`nonce` ligados ao navegador/sessão, single-use; código de autorização single-use e curta duração. | adaptador; `login.replay_is_rejected`, `login.pkce_required` |
-| R13 | Validar `iss`, `aud`, `exp`/`nbf` com skew explícito, `azp` quando houver múltiplas audiências, alg allowlist sem `none`, `kid`/rotação de JWKS e `iss` de resposta RFC 9207 quando suportado; proteção contra mix-up. | adaptador; `login.issue_validation`, `login.alg_allowlist`, `login.response_iss_bound` |
+| R13 | Validar `iss`, `aud`, `exp`/`nbf` com skew explícito, `azp` quando houver múltiplas audiências, `at_hash` quando retornado com `access_token`, alg allowlist sem `none`, `kid`/rotação de JWKS e `iss` de resposta RFC 9207 quando suportado; proteção contra mix-up. | adaptador; `login.issue_validation`, `login.alg_allowlist`, `login.response_iss_bound` |
 | R14 | Discovery/JWKS/token endpoints fixados pela configuração do provedor, HTTPS, sem URL do request; proteção SSRF/DNS rebinding, timeout e limite de resposta; `client_secret`/chave privada no root, rotação e `client_secret` Apple curto. | adaptador/root; `login.discovery_pinned`, `login.ssrf_rejected` |
 | R15 | Código/token nunca em query de log, analytics ou Referer; callback com `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e sem terceiros; cookies/CSRF/logout seguem [`06`](06-integracao-web-e-empacotamento.md). | adaptador/root; `login.no_code_in_log_or_referrer` |
 

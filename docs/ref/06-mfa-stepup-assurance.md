@@ -1,7 +1,7 @@
 # Referências: MFA, step-up, assurance, recuperação e risco
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md) (segunda captura, 2026-12-22). Nada aqui foi compilado
+> [`SOURCES.md`](SOURCES.md) (segunda captura, 2026-12-22). Nada aqui foi compilado
 > ou executado; as citações valem para os commits capturados.
 
 Fontes principais: `_ref/authkestra`, `_ref/garrison`, `_ref/sui-id`, `_ref/keyring`, `_ref/kirino`,
@@ -105,7 +105,7 @@ O eixo comum é: **prova é dado; política é função pura; execução é do a
 
 | Camada | Possui | Não possui |
 |---|---|---|
-| **Contrato `auth-auy`** (puro) | `Assurance` (nível + fonte), `AmrMethod`/`AmrEntry`/`AmrLedger`, `StepUpPolicy` e avaliação pura, `ChallengeHandle`/`ChallengePurpose` opacos, `FactorProof` sem segredo, `RecoveryPolicy`, `RiskEngine`/`RiskAssessment` puro, `SessionRecord` como dado, `Decision` fechado | HMAC/TOTP/WebAuthn/JWT/JWKS/cookies, persistência, `now()`/`rand()`, estado global, UI, envio de e-mail/SMS, validação de atestação |
+| **Contrato `auth-auy`** (puro) | `Assurance` (nível + fonte), `AuthenticationMethod`/`AmrEntry`/`AmrLedger`, `StepUpPolicy` e avaliação pura, `ChallengeHandle`/`ChallengePurpose` opacos, `FactorProof` sem segredo, `RecoveryPolicy`, `RiskEngine`/`RiskAssessment` puro, `SessionRecord` como dado, `Decision` fechado | HMAC/TOTP/WebAuthn/JWT/JWKS/cookies, persistência, `now()`/`rand()`, estado global, UI, envio de e-mail/SMS, validação de atestação |
 | **Adaptador/fator** (`totp-rs`, `webauthn-rs`, etc.) | Gerar/verificar TOTP, cerimônia WebAuthn, challenge/estado, contadores, hashes, cifra, store, TTL, consumo atômico, rate limit e auditoria de execução | Regra de política de step-up (ela é do contrato), autorização final, mudança de assurance sem declaração |
 | **Composition root** | Escolher `SecondFactor`/`RiskEngine`/`AuthzPolicy`, `Clock`, `IdGen`, `ChallengeStore`, chave do cofre, políticas de frescor/tenant, atributos de cookie, redação antes de projetar | Fabricar assurance a partir de header/claim cru, aceitar `id_token` como API, delegar autorização a middleware global |
 | **Destino da requisição** | Autorizar a ação concreta por requisição, com menor privilégio, consumir `StepUpPolicy`/`Decision` | Confiar em presença de `AuthSession` ou em `amr` enviado pelo cliente |

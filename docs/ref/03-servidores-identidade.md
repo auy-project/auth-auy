@@ -1,7 +1,7 @@
 # Referências: servidores e bibliotecas de identidade
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md).
+> [`SOURCES.md`](SOURCES.md).
 
 Fontes: `_ref/kratos`, `_ref/keycloak`, `_ref/better-auth`, `_ref/next-auth`, `_ref/lucia`,
 `_ref/pow`, `_ref/authlib`.

@@ -14,14 +14,14 @@
 **Cabe abrir a frente de contrato puro de autoridade de agente; não cabe abrir a frente de
 protocolo nem de runtime de IA no `auth-auy`.**
 
-O crate possui a linguagem de autoridade que nenhum prompt pode fabricar: quem é o humano, quem é o
+O contrato propõe a linguagem de autoridade que nenhum prompt pode fabricar: quem é o humano, quem é o
 agente, qual delegação existe, qual mandate foi verificado e quando um efeito exige step-up ou
 confirmação humana. Deixar isso inteiramente ao consumidor faria cada aplicação inventar delegação
 e permitiria que sessão, token ou texto do modelo virassem autoridade implícita. MCP, WebMCP,
 AG-UI, loop de agente, gateway de modelo, RAG, PSP, protocolo de pagamento, HITL e UI continuam
 fora do crate.
 
-## 1. O que este crate possui neste elo
+## 1. O que o contrato propõe neste elo
 
 Para IA, o crate responde três perguntas que nenhum modelo pode responder:
 
@@ -31,7 +31,7 @@ Para IA, o crate responde três perguntas que nenhum modelo pode responder:
 
 Invariantes do manifesto usadas aqui: `auth.verify.always`, `auth.flow.single_use`,
 `auth.no_id_token_in_api`, `auth.subject.pseudonymous`, `auth.assurance.declared`,
-`auth.no_crypto_owned`, `auth.status.semantic` ([`../../MODULE.md:19-35`](../../MODULE.md)).
+`auth.no_crypto_owned`, `auth.status.semantic` ([`../../MODULE.md`](../../MODULE.md)).
 
 ## 2. Fronteira
 

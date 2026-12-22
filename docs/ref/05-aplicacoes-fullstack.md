@@ -1,7 +1,7 @@
 # Referências: aplicações full stack (tabnews e leptos)
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md).
+> [`SOURCES.md`](SOURCES.md).
 
 Fontes: `_ref/tabnews` (Next.js), `_ref/leptos` (Rust SSR + WASM).
 

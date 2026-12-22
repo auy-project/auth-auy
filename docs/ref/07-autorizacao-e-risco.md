@@ -1,7 +1,7 @@
 # Referências: autorização, risco e camadas de liberação
 
 > **Status: levantamento de estudo, não contrato.** Clones fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md) (segunda captura, 2026-12-22). Leitura estática, sem
+> [`SOURCES.md`](SOURCES.md) (segunda captura, 2026-12-22). Leitura estática, sem
 > build/teste.
 
 Fontes: `_ref/casbin-rs`, `_ref/cedar`, `_ref/openfga`, `_ref/opa`, `_ref/keyring`,

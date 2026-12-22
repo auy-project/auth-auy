@@ -1,112 +1,103 @@
 # auth-auy — defesa e desempenho
 
-**Status: rascunho, não é contrato nem resultado medido.** O diretório ainda não tem crate, contrato, teste, golden, sidecar ou implementação; nada abaixo foi executado e nenhum comando está verde. Este documento registra intenção de defesa, divisão de responsabilidade e prova a escrever — não conformidade, não selo de segurança, não medição de desempenho. Norma: `AIOA-thesis/AGENTS.md:15-45`, `AGENTS.md:115-128`, `AGENTS.md:156-162`, `AGENTS.md:182-195`; `AIOA-thesis/SKILL.md:14-25`, `SKILL.md:198-199`, `SKILL.md:213-225`. Plano de adesão: [`00-plano-aioa.md`](00-plano-aioa.md).
-Contrato transversal de browser/root, superfície e empacotamento: [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md).
-Consumo concreto no `router-auy` 0.4.0 (`Authorizer::decide`, `Authorization`/`Grant`, `ConfirmationLedger`, cookies/CSRF): [`07-consumo-do-router.md`](07-consumo-do-router.md).
+**Status: rascunho, não é contrato nem medição.** Não há crate, teste, golden, sidecar ou
+implementação; nada abaixo foi executado. Norma: `MAIA-manifest/manifesto/` (03, 07, 15, 23, 28),
+`project-guidelines/docs/` (03, 06, 09, 13, 14) e [`../../MODULE.md`](../../MODULE.md). Plano de
+adesão: [`00-plano-maia.md`](00-plano-maia.md). Integração web/root: [`06`](06-integracao-web-e-empacotamento.md);
+router: [`07`](07-consumo-do-router.md); recibos: [`05`](05-recibos-de-acao.md).
 
-## 1) Ameaças e superfícies
+## 1. Ameaças e superfícies
 
-- **Invasão por afirmação forjada:** callback com `iss`, `aud`, `exp` ou assinatura inválidos; `nonce`/`state` trocados; `verifier` PKCE errado; `kid` de Apple trocado; `sub` de outro issuer reaproveitado. O callback é dado até o adaptador validar (`AGENTS.md:156-160`).
-- **Infecção por linguagem externa:** afirmação do provedor, documento recuperado, descritor de ferramenta ou mensagem de par tentando virar instrução, operação, destino, header, caminho ou meio de autenticação. Toda linguagem é dado; não existe ferramenta aberta, URL livre, caminho livre, credencial ou destino escolhido pelo chamador (`AGENTS.md:39`, `AGENTS.md:156`). Nenhuma claim executa código, escolhe provedor, escolhe rota de redirect nem altera `AuthzPolicy`.
-- **Poisoning de claims:** `amr`/selos gov.br tratados como prova de nível; e-mail ou CPF do provedor copiados para `VerifiedIdentity`, golden, `ctx` ou log; `subject` cru usado como chave; status inferido da simples presença de `AuthSession`; `id_token` reenviado como autorização de API. Valor sensível é redigido antes da primeira projeção, na forma `<redacted:credential>` (`AGENTS.md:161`, `SKILL.md:198`).
-- **Replay de fluxo:** segundo uso do mesmo callback, `state`/`nonce`/`verifier` reaproveitados, sessão transitória reidratada após expiração, refresh token repetido fora do cofre. A regra é uso único e falha explícita, nunca aceitação silenciosa.
-- **Superfícies a cobrir:** callback OIDC (Google/Discord/gov.br), JWS ES256 de Apple por `kid`, revalidação OAuth-only de GitHub via `/user`, estado transitório (`state`/`nonce`/PKCE), passkey/WebAuthn (login e step-up), sessão/cookie/redirect/headers no root, superfície de login/step-up (HTML/acessibilidade/performance), `TokenVault`, `AuthzPolicy`, projeção semântica da sessão, golden/`ctx`/log e — se o framework vier a expor — campo de credencial local.
-- **Resiliência/desempenho a provar, não a afirmar:** falha de cofre ou de validação fecha a operação com erro estruturado; relógio, ids e descarte de estado são injetados; sem retry ilimitado, sem criptografia repetida por requisição, sem segredo em dica de erro; orçamentos `ctx` < 1 s, `verify --strict` < 60 s, ≤ 5 arquivos e `ctx --brief` ≤ 12.288 bytes (`AGENTS.md:174-179`). Nenhum ganho de tempo é declarado sem medição real.
+- **Forja e poison de afirmação:** callback com `iss`, `aud`, `exp`, assinatura, `nonce`, `state` ou
+  `kid` inválidos; `sub` de outro issuer; `amr`/selos do provedor usados como assurance.
+- **Replay de fluxo:** reutilização de `state`, `nonce`, verifier PKCE, código OAuth, cerimônia
+  WebAuthn ou challenge de fator; sessão antiga reidratada.
+- **Injeção por linguagem:** claim, documento, prompt, descritor ou mensagem de modelo tentando
+  escolher provedor, rota, destino, escopo, audiência ou permissão. Linguagem é dado; não existe
+  ferramenta aberta nem destino escolhido pelo request.
+- **Exposição de segredo/PII:** token, código, cookie, CPF, e-mail, subject cru ou payload em golden,
+  `ctx`, log, dica de erro, URL, Referer ou telemetria.
+- **Elevação de privilégio:** presença de `AuthSession`/cookie tratada como autoridade; `Assurance`
+  inferida; `RiskEngine` devolvendo `Allow`; ausência de política liberando ação.
+- **Negação de serviço:** entrada ilimitada, KDF/Argon2id/WebAuthn/OTP sem admissão, fila/backpressure
+  ou limite por sujeito/origem/fator; DDoS volumétrico fica na borda.
+- **Recibos:** payload adulterado, campo obrigatório ausente, encoding não canônico, algoritmo fora da
+  allowlist, chave revogada, recibo reutilizado ou chave privada fora do KMS/HSM.
+- **Agente:** usar a sessão humana como credencial; mandate/prompt vira autorização; confirmação
+  consequente feita pelo próprio agente ([`02`](02-integracao-ia-profunda.md)).
 
-### 1.1 Modelo de ameaça mínimo (STRIDE/LINDDUN)
+## 2. Modelo STRIDE/LINDDUN
 
-Componentes: C1 navegador, C2 composition root/servidor HTTP, C3 núcleo `auth-auy`, C4 adaptadores (OIDC/JWKS/WebAuthn/TOTP/KMS/store), C5 IdP/provedor, C6 `TokenVault`/banco/KMS/HSM, C7 superfície de login/framework. Ativos: A1 credenciais e sessões, A2 tokens/refresh, A3 identidade/PII, A4 recibos/trilha, A5 políticas/assurance, A6 segredos/chaves. Fluxos/fronteiras: F1 browser↔root (cookie, redirect, formulário), F2 root↔adaptador, F3 adaptador↔IdP (discovery/JWKS/token), F4 root↔KMS/HSM/store, F5 framework↔núcleo (tipos opacos). Revisitar esta tabela em cada mudança de fluxo ou de provider.
-
-| Eixo | Ameaça/superfície | Mitigação/dono | Prova proposta |
+| Eixo | Ameaça | Mitigação (dono) | Prova proposta |
 |---|---|---|---|
-| S (Spoofing) | Cookie/sessão forjado, login CSRF, passkey de outro usuário, token de audiência errada | cookie `__Host-`/atributos e rotação em `06`; PKCE/state/nonce; `allowCredentials` do usuário ativo; audiência por requisição | `web.cookie_attributes_and_prefix`, `login.replay_is_rejected`, `webauthn.step_up_allowlist_active_user` |
-| T (Tampering) | Claims/JWS alterados, `redirect_uri`/`returnTo` adulterados, recibo alterado | validação `iss`/`aud`/`exp`/alg/JWKS; allowlist de URI; assinatura/canonicalização de recibo | `login.issue_validation`, `login.redirect_uri_exact`, `receipt.tamper_detected` |
-| R (Repudiation) | Ausência de trilha de login/step-up/decisão/recibo | eventos com subject pseudônimo, IDs e decisão selada; recibo opcional com retenção definida | `golden.no_raw_subject`, `receipt.trace`, `events.auth_audit` |
-| I (Information disclosure) | PII/token em golden, log, URL, Referer, erro ou CSP report | redação antes da projeção; `Cache-Control: no-store`; `Referrer-Policy`; banco de PII fora do contrato; limites de logs | `secrets.absent`, `web.auth_no_store_cache`, `login.no_code_in_log_or_referrer` |
-| D (Denial of service) | KDF/WebAuthn/OTP caro sem limite, fila/threads esgotadas, spam de callback | admissão antes do parse/KDF, rate-limit por origem/sujeito/tenant/fator, fila limitada/backpressure, timeout e borda DDoS | `hardening.rejects_before_kdf`, `perf.argon2_backpressure` |
-| E (Elevation of privilege) | Sessão vira autoridade, `Assurance` inferida, `amr` desconhecido eleva nível, policy ausente permite | `AuthzPolicy` obrigatória e default deny; `Assurance` com fonte; `Decision` fechada; campos privados/`tests/ui` | `authz.deny_by_default`, `auth.assurance.declared`, `rust.opaque_types` |
-| L/I (LINDDUN) | Linkability/identificação por subject/e-mail/IP; pseudônimo reversível sem controle | pseudônimo por chave do root, minimização, sem IP/device por default, retenção e base legal explícitas | `golden.no_raw_subject`, `risk.no_pii_in_projection`, `consistency.no_raw_pii` |
-| N/D/U/N (LINDDUN) | Retenção além do necessário, vazamento em logs, usuário sem transparência, fornecedor não conforme | finalidade/transparência/eliminação no root; logs mínimos; contrato com operadores; auditoria de dependências | `privacy.purpose_and_retention`, `errors.no_secret_in_hint`, `cargo.supply_chain_gate` |
+| Spoofing | cookie/sessão forjado, login CSRF, passkey de outro sujeito | cookie `__Host-` + rotação; state/nonce/PKCE; `allowCredentials` do sujeito ativo | `web.cookie_attributes_and_prefix`, `login.replay_is_rejected`, `webauthn.step_up_allowlist_active_user` |
+| Tampering | claims/JWS/JWE receptor, `redirect_uri`/`returnTo`, recibo | validação OIDC/OAuth, allowlist de URI, canonicalização e assinatura | `login.issue_validation`, `login.redirect_uri_exact`, `receipt.tamper_detected` |
+| Repudiation | falta de trilha de login/step-up/decisão | eventos pseudônimos e ids estáveis; recibo opcional com retenção declarada | `golden.no_raw_subject`, `events.auth_audit`, `receipt.trace` |
+| Disclosure | PII/token em golden, log, URL, Referer, erro ou CSP report | redação antes da projeção, `no-store`, `no-referrer`, PII fora do contrato | `secrets.absent`, `login.no_code_in_log_or_referrer` |
+| DoS | KDF/OTP/WebAuthn caro sem limite, callback em massa | admissão e limite antes do KDF, backpressure, timeout, rate-limit por sujeito/fator; DDoS na borda | `hardening.rejects_before_kdf`, `hardening.same_kdf_call_count` |
+| Elevation | sessão vira `Permit`, assurance inferida, `amr` desconhecido eleva nível | `AuthzPolicy` obrigatória, default deny, `Assurance` com fonte, enums fechados | `authz.deny_by_default`, `assurance.never_inferred_from_session` |
+| LINDDUN | linkabilidade/identificação por subject/e-mail/IP; retenção excessiva | pseudônimo por chave do root, minimização, sem IP/device por default, retenção declarada | `golden.no_raw_subject`, `risk.no_pii_in_projection`, `privacy.purpose_and_retention` |
 
-Esta tabela é modelo de trabalho, não certificação: `web-accessibility`, CSP, TLS e política de privacidade dependem de teste real e revisão humana. Os detalhes de cookie/header/redirect/UI/HTTP e empacotamento ficam em [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md); passkey/WebAuthn em [`04`](04-mfa-assurance-e-liberacao.md); OAuth/OIDC em [`03`](03-provedores-e-meios.md).
+A tabela é modelo de trabalho, não certificação. Cookies, CSP, TLS, UI, AT e desempenho de navegador
+dependem de teste real e revisão humana; os detalhes de borda ficam em [`06`](06-integracao-web-e-empacotamento.md).
 
-## 2) Invariantes já possuídos (citando `MODULE.md`)
+## 3. Fronteira de confiança
 
-"Possuídos" aqui significa **declarados no manifesto** (`MODULE.md:25-50`); são a dívida de prova do crate, não testes executados. Os nomes de teste são os contratos de prova a escrever.
-
-| Invariante (`MODULE.md`) | Regra | Teste nomeado no manifesto |
+| Camada | Possui | Não possui / não autoriza |
 |---|---|---|
-| `auth.verify.always` | Verificação de `iss`, `aud`, `exp` e assinatura antes de `VerifiedIdentity` | `login.verified_identity_requires_valid_token` |
-| `auth.flow.single_use` | `state`, `nonce` e `verifier` PKCE ligados à sessão e descartados após uso | `login.replay_is_rejected` |
-| `auth.no_id_token_in_api` | `id_token` nunca em header de API; só `access_token` autorizado pelo destino | `api.id_token_never_forwarded` |
-| `auth.subject.pseudonymous` | `subject` é pseudônimo interno; CPF/e-mail do provedor não vazam em golden, `ctx` ou log | `golden.no_raw_subject` |
-| `auth.assurance.declared` | Nível de confiança explícito no contrato, nunca inferido por presença de sessão | `assurance.explicit_per_provider` |
-| `auth.no_crypto_owned` | Crate não implementa JWT, JWKS, HTTP ou criptografia; isso fica em `openidconnect`/`oauth2` | `boundary.imports` |
-| `auth.status.semantic` | `locked`, `expiring`, `expired`, `recovery-available`, `logged-out` viajam em `SemanticNode` com `lang` | `semantic.auth_states_exhaustive` |
-| `auth.no_password_hostile_rules` | paste/autofill permitidos, ≥ 64 caracteres, ≥ 10 tentativas, ≥ 2 meios; sem KBA, biometria ou SMS únicos | `auth.usable_credentials` |
+| Núcleo `auth-auy` | tipos puros, `VerifiedIdentity`, `Assurance`, `AmrLedger`, `StepUpPolicy`, `SecondFactor`/`TokenVault`/`ReceiptIssuer` como portas, `AuthzPolicy` pura, erros e nomes de teste | protocolo OAuth/OIDC/JWT/JWKS/WebAuthn, HTTP, cookie, cifra/KDF, store, tela, política global de acesso ou dependência de `router-auy` |
+| Adaptador/root | valida iss/aud/exp/assinatura/nonce/state/PKCE, consome estado de uso único, verifica challenge/RP ID/origem/UV, faz KDF, cifra refresh token, emite/limpa cookies e headers, redige PII | decidir acesso por conta própria, fabricar assurance a partir de header, escolher destino/URL/credencial pelo request, esconder erro sem código |
+| Destino | `AuthzPolicy` por requisição, efeito consequente com confirmação, recibo/outbox quando exigido | confiar em `AuthSession`, `id_token`, presença de cookie ou texto de modelo; autorizar por middleware global |
 
-`MODULE.md` é o único lugar com front matter (`AGENTS.md:33`). Nenhum campo `a11y.*` ou `security.*` entra em contrato, golden ou `ctx` (`AGENTS.md:41`); a defesa vive nos invariantes e no comportamento do adaptador, não em metadado de segurança.
+Fronteira de dados: `iss`, `aud`, `exp`, assinatura, `amr` e `acr` são **dados** até o adaptador
+validar; `id_token` nunca é autorização de API; `subject` é pseudônimo interno; CPF fica no adaptador
+gov.br/consumidor, nunca em golden/`ctx`/log. O `router-auy` 0.4.0 recebe apenas decisões traduzidas
+pelo root (`Authorizer::decide`, `Authorization`/`Grant`, `ConfirmationLedger`).
 
-## 3) Divisão framework / adaptador vs crate
+## 4. Invariantes e provas
 
-| Camada | Possui | Não possui | Valida / autoriza |
-|---|---|---|---|
-| **Crate `auth-auy` (contrato e caso de uso puro)** | `ProviderConfig`, `ProviderKind`, `Protocol`, `LoginAttempt<Phase>`, `VerifiedClaims`, `VerifiedIdentity`, `Assurance`, `amr` tipado, `TokenVault` como porta, `AuthzPolicy` pura, envelope de erro e nomes de teste | HTTP, JWT, JWKS, discovery, cifra, cookie, navegador, tela de login, concessão de acesso, dependência de `auy`, `router-auy`, `template-auy` ou de outro contrato | Nomeia a operação e as regras; não autoriza. `AuthzPolicy.decide` é decisão declarativa; o destino autoriza por requisição (`AGENTS.md:40`) |
-| **Adaptador / mundo (I/O injetada no root)** | `openidconnect`, `oauth2`, `axum-login`/`tower-sessions`, `PrivateCookieJar`, cliente de discovery/JWKS, backend cifrado do `TokenVault`, relógio e ids | Regras de domínio, protocolo próprio, reimplementação de criptografia, escolha de destino de API pelo request | Valida `iss`/`aud`/`exp`/assinatura/`nonce`/`state`/PKCE; consome o estado transitório uma vez; cifra refresh token com chave do root |
-| **Composition root (consumidor de `router-auy` 0.4.0)** | Composição das concretizações, sessão efetiva, chave do cofre, redação antes da projeção, `SemanticNode` com `lang`, limites de custo e orçamento; implementa `Authorizer::decide`/`ConfirmationLedger` e traduz `Decision` para `Authorization`/`Grant`/`RouteError` | Protocolo de provedor, claim crua em golden/`ctx`, ferramenta aberta, autoridade global | Conecta identidade verificada à superfície; não transforma presença de sessão em autoridade; o router não contém tipos de `auth-auy` |
-| **Destino da requisição** | Política de autorização do recurso chamado | Confiança cega em `id_token`, em `AuthSession` ou em ordem de middleware | Autoriza por requisição, com menor privilégio (`AGENTS.md:158`) |
+As regras vivem em [`../../MODULE.md`](../../MODULE.md); os nomes de teste são compromissos de prova
+ainda não executados:
 
-Fronteira de confiança: afirmações do provedor são **dados** até a validação no adaptador; o crate não confia em token para derivar identidade, nível ou destino. O `id_token` pode ser usado apenas para prova de autenticação no fluxo; o que sai para API é `access_token` autorizado pelo destino. `state`/`nonce`/`verifier` vivem no estado transitório do root; o cofre guarda refresh token cifrado, nunca cookie de cliente. Nenhuma credencial, caminho ou URL é escolhida pelo chamador (`MODULE.md:35-50`, `README.md:9-11`). O `router-auy` 0.4.0 é o consumidor concreto dessas portas no serviço; seus detalhes de encaixe e os limites ainda abertos estão em [`07`](07-consumo-do-router.md).
+| Invariante | Prova nomeada |
+|---|---|
+| `auth.verify.always` — OIDC valida `iss`/`aud`/`exp`/assinatura/`nonce`; OAuth-only valida `state`/PKCE e `/user`, sem fabricar `id_token` | `login.verified_identity_requires_valid_token` |
+| `auth.flow.single_use` | `login.replay_is_rejected` |
+| `auth.no_id_token_in_api` | `api.id_token_never_forwarded` |
+| `auth.subject.pseudonymous` | `golden.no_raw_subject` |
+| `auth.assurance.declared` | `assurance.explicit_per_provider` |
+| `auth.no_crypto_owned` | `boundary.imports` |
+| `auth.status.semantic` | `semantic.auth_states_exhaustive` |
+| `auth.no_password_hostile_rules` | `auth.usable_credentials` |
+| `auth.provider.policy_only` | `provider.config_only` |
+| `auth.email.verified` | `identity.email_requires_verified_claim` |
+| `auth.stepup.freshness`, `auth.stepup.fail_closed`, `auth.recovery.single_use` | `step_up.freshness_inclusive`, `step_up.auth_time_missing_fails_closed`, `recovery.single_use_atomic` |
+| `auth.receipt.tamper_detected`, `auth.receipt.deterministic_id` | `receipt.tamper_detected`, `receipt.deterministic_id` |
 
-## 4) Superfície → mecanismo → prova
+## 5. Desempenho, resiliência e limites
 
-Todas as provas abaixo são **propostas**; nenhuma foi executada. Os nomes em `MODULE.md` são os contratos de teste a implementar.
+- Orçamentos do módulo: `ctx --brief` ≤ 12.288 bytes, `ctx` < 1 s, `verify --strict` < 60 s, ≤ 5
+  arquivos em `read_first`, duas execuções sem flake (`project-guidelines/docs/03-testes.md` §11;
+  `MAIA-manifest/manifesto/15-medicao.md`).
+- Núcleo puro: nenhuma rede, crypto, KDF, relógio, RNG ou filesystem; decisão em memória e em
+  microssegundos; `Clock`/`IdGen` e stores injetados nas bordas. Sem alegação de ganho sem baseline.
+- Adapter/root: admissão e limites de tamanho antes do parse/KDF; calibração explícita de Argon2id;
+  timeout, fila limitada e backpressure; verificação dummy com o mesmo orçamento no sujeito
+  inexistente; nenhum KDF em validação de sessão já autenticada.
+- Callback/login: cadeia mínima de redirects, sem terceiros bloqueando, `no-store` e custo de
+  sessão/token medido; métricas de UI/Web Vitals são referência do consumidor em
+  [`06`](06-integracao-web-e-empacotamento.md) e não prometidas pelo crate.
+- Falha de cofre, store, challenge ou policy fecha a operação com erro tipado; sem retry ilimitado,
+  sem degradação silenciosa para `Permit`.
 
-| Superfície | Ameaça | Mecanismo (dono) | Prova proposta |
-|---|---|---|---|
-| Callback OIDC (Google, Discord, gov.br) | `iss`/`aud`/`exp` forjados, assinatura inválida, discovery falso, redirect adulterado | Adaptador valida com `openidconnect` + JWKS/descoberta fixada por versão e `redirect_uri` exato; relógio injetado; `iss` de resposta RFC 9207 quando suportado; contrato só recebe `VerifiedClaims` já verificadas; sem JWT próprio; detalhes em `03`/`06` | `login.verified_identity_requires_valid_token`, `login.redirect_uri_exact`, `login.response_iss_bound`; `boundary.imports`; teste de integração com servidor falso de discovery/JWS (versão pinada por hash) |
-| Apple (JWS ES256 por `kid`) | Troca de `kid`, chave rotacionada, `nonce` replay, `redirect_uri` adulterado | Adaptador verifica ES256 via biblioteca upstream; `client_secret` JWT curto gerado pela aplicação no root; `iss`/`aud`/`nonce`/`state`/PKCE validados antes de `VerifiedIdentity` | `login.verified_identity_requires_valid_token` com fixture de rotação de `kid`; `login.replay_is_rejected` com `nonce` repetido; `login.redirect_uri_exact` |
-| Revalidação OAuth-only (GitHub) | Ausência de `id_token`, escopo excessivo, `/user` falho usado como autoridade | Protocolo explícito `OauthOnly`: PKCE S256 + `state` no adaptador; `/user` apenas para revalidar atributos; nenhum `id_token` é fabricado | `api.id_token_never_forwarded` com callback OAuth2; `cargo tree -p auth-auy` para provar de quem vem o protocolo |
-| `state` / `nonce` / `verifier` PKCE | Callback repetido, `state` trocado, `verifier` errado, reidratação após expiração, cookie dropado no retorno | `LoginAttempt<Started → Exchanged → Verified>` com campos privados ligados à sessão; caso de uso consome e descarta; cookie transitório `__Host-`/`Secure`/`HttpOnly`/`SameSite=Lax`/`Path=/` de curta duração no root para GET (`06:1.1`); `form_post` segue binding explícito de `06:1.1`/`03`; segundo uso falha com `auth.replayed_flow` | `login.replay_is_rejected` (`auth.flow.single_use`); teste de callback com `state`, `nonce` e `verifier` trocados; `web.oauth_state_cookie_lax`, `login.form_post_state_binding` |
-| Passkey/WebAuthn (login e reautenticação) | RP ID derivado do cliente, UV manipulado, `allowCredentials` vazio no step-up, credencial de outro usuário, replay de cerimônia, AAGUID/backup flags usados como assurance | Contrato `04:4.1` + `06:2.2`: RP ID/UV/challenge no servidor, desafio single-use, discoverable só no login, `allowCredentials` restrito ao usuário ativo no step-up, `AAGUID` só UX, Signal API no 404 pré-auth com rate-limit | `webauthn.rp_id_server_fixed`, `webauthn.uv_server_persisted`, `webauthn.step_up_allowlist_active_user`, `webauthn.assertion_user_mismatch_rejected`, `webauthn.challenge_single_use`, `webauthn.aaguid_not_security` |
-| Poisoning de claims (`amr`, selos, `sub`, e-mail, CPF) | Nível inferido de sessão, claim elevando assurance, PII em saída | `Assurance` e `AuthenticationMethod` são enums fechados mapeados explicitamente no adaptador; `AuthzPolicy` não deriva nível de presença de sessão; redação antes da primeira projeção | `assurance.explicit_per_provider`; `golden.no_raw_subject`; `secrets.absent` quando houver CLI/golden; `errors.structured` com `value_echoed:false` |
-| Subject pseudônimo e CPF do gov.br | `sub` cru como chave; CPF em golden, `ctx`, log ou erro | Pseudônimo interno derivado no adaptador/root; CPF fica no adaptador gov.br/consumidor, não no contrato (`ADR-auth-003` reservada); `<redacted:credential>` em golden | `golden.no_raw_subject`; `secrets.absent`; inspeção de stderr e `hint` sem CPF/subject/e-mail |
-| `id_token` em header de API | Token de identidade reenviado como autorização | Contrato nunca aceita `id_token` como autorização; adaptador envia somente `access_token` com escopo autorizado pelo destino; falha não repete valor do token | `api.id_token_never_forwarded` (`auth.no_id_token_in_api`); captura de headers emitidos no teste de integração |
-| `TokenVault` (refresh token) | Segredo em cookie, falha de cifra, rotação sem dono | Porta no contrato; chave e backend no root; `fake`/`failure` como costura extra declarada com ADR (`ADR-auth-004` reservada); falha fecha a operação com `auth.vault_unavailable`, sem retry ilimitado | Teste colocalizado comparando `fake` e `failure`; `secrets.absent`; `determinism.injected`; medição de linha de base antes de abrir costura |
-| Cookie e sessão no root | Cookie escolhido pelo request, `SameSite` inadequado no callback, sessão sem rotação/expiração, tokens em storage do browser | `__Host-`/`Secure`/`HttpOnly`/`SameSite=Lax` (Lax no estado de callback; não aplicar Strict cegamente), `Path=/`, sem `Domain`; `PrivateCookieJar` só cifra conteúdo; sessão server-side, rotação em login/elevação, idle+absolute timeout, revogação em logout/mudança de credencial; sem tokens em `localStorage`/`sessionStorage` (`06:1.1`) | `web.cookie_attributes_and_prefix`, `web.oauth_state_cookie_lax`, `web.session_rotation`, `login.replay_is_rejected`; homologação manual com navegador/provedor (ainda não feita) |
-| Headers, CSP, CORS, CSRF e redirects | XSS, clickjacking, CSRF, CORS permissivo, open redirect, vazamento de código por Referer/log | Baseline em `06:1.2–1.4`: CSP nonce/hash + Trusted Types, COOP/CORP/HSTS, `no-store` em auth, CORS exato, CSRF/Fetch Metadata, `returnTo`/`redirect_uri` por parser de origem, `Clear-Site-Data` no logout | `web.headers_baseline`, `web.csrf_fetch_metadata`, `web.redirect_return_to_allowlist`, `web.logout_clear_site_data`, `web.auth_no_store_cache`, `web.cors_exact_origin` |
-| Superfície de login/step-up (HTML, acessibilidade, performance) | Formulário inacessível, autofill/paste bloqueado, campo sem rótulo, erro só por cor, terceiro bloqueando login, orçamento web estourado | Contrato `06:2`: HTML semântico/labels, `autocomplete` e `username webauthn`/`one-time-code`, não bloquear paste, `<dialog>` nativo, foco/erros/live region, contraste/alvo/movimento reduzido; sem terceiros bloqueando; orçamento LCP/INP/CLS e `no-store` | `ui.login_accessibility`, `ui.autocomplete_tokens`, `ui.live_region_status`, `ui.otp_single_input`, `perf.login_budget`, `ui.assistive_tech_spot_check` |
-| Credencial local, se existir | Bloqueio de paste/autofill, senha curta, KBA, biometria ou SMS únicos | Este crate **não** possui campo de senha; a regra vale para qualquer superfície que o framework expuser (`AGENTS.md:162`, `SKILL.md:199`); ≥ 64 caracteres, ≥ 10 tentativas, ≥ 2 meios | `auth.usable_credentials` na camada que possuir o campo; se não houver campo, prova é a ausência no contrato |
-| Estados semânticos da sessão | Estado só por cor/ícone; estado novo sem projetor; mudança não anunciada | `SemanticNode` com `lang`, conjunto fechado `locked`/`expiring`/`expired`/`recovery-available`/`logged-out`; sem `a11y.*` ou `security.*`; status assíncrono em live region | `semantic.auth_states_exhaustive`, `ui.live_region_status`; gates condicionais `semantic.contract`/`semantic.exhaustive`/`evidence.semantic` se a superfície for produto |
-| Envelope de erro e log | Dica com valor sensível, erro sem `reproduce`, log no `stdout` | `code`/`message`/`reproduce`/`hint?`/`retryable?`; `stdout` é dado, `stderr` é log; códigos reservados `auth.replayed_flow`, `auth.unsupported_provider`, `auth.vault_unavailable`, `auth.assurance_unknown`; opções válidas, nunca fallback | `errors.structured`, `dispatch.fail_loud`; inspeção de `hint` sem CPF/e-mail/subject/token |
-| Orçamento e resiliência | Contexto estourado, verify lento, custo crescente por tentativa, KDF sem limite | ≤ 5 arquivos em `read_first`; `ctx --brief` ≤ 12.288 bytes, `ctx` < 1 s, `verify --strict` < 60 s; relógio/id/vault injetados; admissão/backpressure/timeout antes do KDF; orçamento web de login/callback em `06:2.3` | `cargo run -p auy -- ctx module=auth --brief \| wc -c`; `/usr/bin/time -f '%e' cargo run -p auy -- verify module=auth --strict` (duas vezes); `determinism.injected`, `perf.argon2_backpressure` |
+## 6. Gates e limites honestos
 
-## 5) Gates — nenhum específico ativo
+Nenhum gate específico deste crate está ativo. Valem os gates base do MAIA, `secrets.absent` quando
+existir CLI/golden, e `semantic.contract`/`semantic.exhaustive`/`evidence.semantic` se a superfície de
+login for produto. Gate novo só com sinal observável, erro acionável, população, linha de base,
+ADR no mesmo diff e teste de remoção; se desligá-lo não muda diff/erro/custo, ele sai.
 
-Nenhum gate específico deste crate entra em `verify` por padrão. Valem os gates base do catálogo AIOA e os condicionais já declarados. Um rótulo novo só vira gate se o sinal **não** estiver coberto pelos testes da §4, com linha de base, ADR ligada ao diff e teste de remoção; se desligá-lo não muda diff, erro ou custo, ele sai. Regra canônica em [`00-rascunho-de-decisoes.md`](../../../_NOTES/FRAMEWORK/docs/design/00-rascunho-de-decisoes.md).
-
-## 6) Limites honestos
-
-- Não há código, teste, golden, medição nem homologação neste diretório; mecanismos e provas acima são hipóteses até execução.
-- A tese prova **forma**, não correção de domínio, resistência a ataque real, conformidade gov.br/LGPD nem uso real por todas as populações (`SKILL.md:14`, `AGENTS.md:193-195`). Gate verde não é selo de segurança.
-- A correção de `openidconnect`, `oauth2`, `axum-login`, `tower-sessions` e `PrivateCookieJar` não foi auditada; versões precisam ser fixadas por hash/commit antes de qualquer medição (`AGENTS.md:159`). `manifestsHash` prova frescor do índice, não integridade adversária.
-- `auth.no_crypto_owned` significa "não reimplementar"; não significa que a criptografia upstream esteja correta. Verificação de `alg`, JWKS, discovery e RFC 9207 depende da biblioteca e da versão fixada.
-- `state`/`nonce`/PKCE e `SameSite` dependem de comportamento real de navegador e provedor; servidor falso não substitui homologação com Google/Apple/GitHub/Discord/gov.br.
-- CPF e equivalência entre `amr`/selos gov.br e `Assurance` exigem decisão humana de privacidade/jurídica; o enum local não prova essa equivalência.
-- Redação em golden/`ctx` é checagem de forma; não prova ausência de vazamento em logs de produção, telemetria ou erro de terceiros.
-- `AuthzPolicy` é decisão declarativa: autoridade permanece no destino por requisição; presença de sessão nunca concede permissão.
-- Sem protocolo `agent-measure/1` com contador de tokens e verificador externo, nada aqui afirma custo em tokens, latência real ou decisões corretas; `medicoes.jsonl` mede sinais componentes (`AGENTS.md:179`).
-- O baseline de cookies/headers/CSP/CSRF/UI/performance em [`06`](06-integracao-web-e-empacotamento.md) é requisito de root/adaptador, não foi testado em navegador, leitor de tela, proxy ou ambiente real; nenhuma conformidade é declarada.
-
-## 7) Próximo comando
-
-```bash
-# Base primeiro: espera-se falhar, porque read_first nomeia arquivos inexistentes.
-cargo run -p auy -- ctx module=auth --brief
-
-# Depois, na ordem: teste vermelho, ADRs no mesmo diff, implementação mínima.
-cargo nextest run -E 'package(auth-auy)' -- login.replay_is_rejected
-cargo run -p auy -- verify module=auth --strict   # duas vezes seguidas, mesmo golden
-```
-
-Escrever `login.replay_is_rejected` antes de qualquer implementação; decidir `ADR-auth-002` (pseudônimo), `ADR-auth-003` (CPF), `ADR-auth-004` (cofre), `ADR-auth-005` (`assurance`) e `ADR-auth-006` (ligação de `state`/`nonce`/PKCE) no mesmo diff que mudar contrato ou abrir costura (`SKILL.md:227-239`). Nenhum gate da seção 5 é ativado sem teste de remoção e linha de base registrados no diff.
+Não há implementação, compilação, teste, golden, medição, homologação de provedor/navegador nem
+auditoria das bibliotecas upstream. A tese/MAIA prova forma, não correção de domínio, segurança real,
+conformidade LGPD/gov.br ou acessibilidade de pessoas reais. CPF, assurance e certificado digital
+exigem decisão humana; nenhuma afirmação de conformidade é feita aqui.

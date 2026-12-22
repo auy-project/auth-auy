@@ -1,7 +1,7 @@
 # Referências: JOSE, JWK/JWKS e JWS
 
 > **Status: levantamento de estudo, não contrato.** Clones rasos fixados em
-> [`_ref/SOURCES.md`](../../_ref/SOURCES.md). As citações apontam para o commit capturado; a versão
+> [`SOURCES.md`](SOURCES.md). As citações apontam para o commit capturado; a versão
 > upstream pode divergir.
 
 Fontes: `_ref/jose` (TS), `_ref/go-jose` (Go), `_ref/jsonwebtoken` (Rust).
