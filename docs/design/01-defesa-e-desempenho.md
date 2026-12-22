@@ -1,5 +1,10 @@
 # auth-auy — defesa e desempenho
 
+> **Atualização (2026-12-22):** as provas locais e benchmarks foram implementados no workspace
+> `0.1.0`; evidência manual/externa continua pendente. O texto abaixo preserva o desenho de origem;
+> estado atual em [`../implementation/README.md`](../implementation/README.md) e
+> [`../usage/`](../usage/README.md).
+
 **Status: rascunho, não é contrato nem medição.** Não há crate, teste, golden, sidecar ou
 implementação; nada abaixo foi executado. Norma: `MAIA-manifest/manifesto/` (03, 07, 15, 23, 28),
 `project-guidelines/docs/` (03, 06, 09, 13, 14) e [`../../MODULE.md`](../../MODULE.md). Plano de
@@ -51,7 +56,7 @@ dependem de teste real e revisão humana; os detalhes de borda ficam em [`06`](0
 
 Fronteira de dados: `iss`, `aud`, `exp`, assinatura, `amr` e `acr` são **dados** até o adaptador
 validar; `id_token` nunca é autorização de API; `subject` é pseudônimo interno; CPF fica no adaptador
-gov.br/consumidor, nunca em golden/`ctx`/log. O `router-auy` 0.4.0 recebe apenas decisões traduzidas
+gov.br/consumidor, nunca em golden/`ctx`/log. O `router-auy` 0.5.0 recebe apenas decisões traduzidas
 pelo root (`Authorizer::decide`, `Authorization`/`Grant`, `ConfirmationLedger`).
 
 ## 4. Invariantes e provas

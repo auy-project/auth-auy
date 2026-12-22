@@ -1,0 +1,12 @@
+error[E0423]: cannot initialize a tuple struct which contains private fields
+ --> tests/ui/ui.verified_email_private_tuple.rs:2:23
+  |
+2 |     let _ = auth_auy::VerifiedEmail(String::from("user@example.invalid"));
+  |                       ^^^^^^^^^^^^^
+  |
+  = note: a struct named `auth_auy::VerifiedEmail` exists in another namespace
+note: constructor is not visible here due to private fields
+ --> src/provider.rs
+  |
+  | pub struct VerifiedEmail(String);
+  |                          ^^^^^^ private field

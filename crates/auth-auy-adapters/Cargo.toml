@@ -1,0 +1,51 @@
+[package]
+name = "auth-auy-adapters"
+description = "Fachada opcional que reexporta auth-auy e os adaptadores habilitados por feature."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+include = ["/src", "/README.md", "/LICENSE-*", "/CHANGELOG.md"]
+
+[features]
+default = []
+std = [
+    "auth-auy/std",
+    "auth-auy-totp?/std",
+    "auth-auy-webauthn?/std",
+    "auth-auy-recovery?/std",
+    "auth-auy-password?/std",
+    "auth-auy-receipts?/std",
+]
+conditional-ui = ["auth-auy-webauthn?/conditional-ui"]
+mfa-totp = ["dep:auth-auy-totp"]
+mfa-totp-qr = ["mfa-totp", "auth-auy-totp/qr"]
+mfa-webauthn = ["dep:auth-auy-webauthn"]
+mfa-recovery-codes = ["dep:auth-auy-recovery"]
+mfa-password = ["dep:auth-auy-password"]
+action-receipts = ["dep:auth-auy-receipts"]
+action-receipts-blake3 = ["action-receipts", "auth-auy-receipts/blake3"]
+telemetry = [
+    "auth-auy/telemetry",
+    "auth-auy-totp?/telemetry",
+    "auth-auy-webauthn?/telemetry",
+    "auth-auy-recovery?/telemetry",
+    "auth-auy-password?/telemetry",
+    "auth-auy-receipts?/telemetry",
+]
+
+[dependencies]
+auth-auy = { workspace = true }
+auth-auy-totp = { workspace = true, optional = true }
+auth-auy-webauthn = { workspace = true, optional = true }
+auth-auy-recovery = { workspace = true, optional = true }
+auth-auy-password = { workspace = true, optional = true }
+auth-auy-receipts = { workspace = true, optional = true }
+
+[lints]
+workspace = true

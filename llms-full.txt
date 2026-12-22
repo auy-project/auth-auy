@@ -1,0 +1,198 @@
+# auth-auy — contexto completo para agentes
+
+> Material derivado. A autoridade é [`MODULE.md`](MODULE.md); rustdoc e testes vêm em seguida.
+> Este arquivo é referência compacta, não substituto do contrato. Guia de uso:
+> [`USAGE.md`](USAGE.md); guia por tarefa: [`docs/usage/README.md`](docs/usage/README.md);
+> mapa: [`docs/README.md`](docs/README.md).
+
+`auth-auy` `0.1.0` (candidata, não publicada) separa contrato puro (`no_std + alloc`) de
+adaptadores opcionais e do composition root. O núcleo não fala HTTP, OIDC/OAuth, JWT/JWKS,
+cookies, hash, KDF ou WebAuthn. Gate local: `./tools/verify.sh --strict`; evidências humanas em
+[`docs/implementation/11-aceite-release-e-manual.md`](docs/implementation/11-aceite-release-e-manual.md).
+
+## Workspace e features
+
+| Crate | Papel | Features |
+|---|---|---|
+| `auth-auy` | contrato puro + engine sobre portas | `std` (`MemorySessionStore`/`SystemClock`), `telemetry` |
+| `auth-auy-receipts` | CBOR determinístico/Ed25519/SHA-256/BLAKE3 | `std`, `blake3`, `telemetry` |
+| `auth-auy-totp` | TOTP RFC 6238 com replay/hardening | `std`, `telemetry`, `qr` (SVG/provisionamento; liga `std`) |
+| `auth-auy-webauthn` | WebAuthn/passkey com RP/origem fixados | `conditional-ui`, `std`, `telemetry` |
+| `auth-auy-recovery` | recovery codes 256 bits/Argon2id/uso único | `std`, `telemetry` |
+| `auth-auy-password` | senha local Argon2id, login `ProviderKind::Local`, troca, reset token e `CredentialReset` | `std`, `telemetry` |
+| `auth-auy-adapters` | fachada por features (encaminha `std`/`conditional-ui`/`telemetry`) | `std`, `conditional-ui`, `mfa-totp`, `mfa-totp-qr`, `mfa-webauthn`, `mfa-recovery-codes`, `mfa-password`, `action-receipts`, `action-receipts-blake3`, `telemetry` |
+| `auth-auy-harness` | integração de referência (não publicar) | — |
+
+## Módulos públicos do núcleo
+
+- `login`: `AuthFlow`, `AuthFlowStage`, `AuthState`, `AuthNonce`, `PkceVerifier`,
+  `ProviderKind`, `ProviderPolicy`, `FlowCapability`, `EmailDomainPolicy`, `VerifiedIdentity`,
+  `VerifiedEmail`.
+- `assurance`: `Assurance`, `AssuranceLevel`, `AssuranceSource`, `AuthenticationMethod`,
+  `FactorProfile`, `OtpChannel`, `PhishingResistance`, `StepUpEligibility`.
+- `amr`: `AmrLedger`, `AmrEntry`, `ProofPurpose`, `MethodSet`, `FactorSet`, `StepUpPolicy`,
+  `StepUpOutcome`, `DenyReason`.
+- `factor`: `SecondFactor`, `ChallengeOffer`, `ChallengePresentation`, `ChallengeHandle`,
+  `FactorProof`, `FactorProofResult`, `FactorError` (`code`, `is_retryable`).
+- `hardening`: `HardeningPolicy`, `HardeningState`, `HardeningDecision`, `HardeningGate`,
+  `HardeningPermit`.
+- `risk`/`authz`: `RiskPolicy`, `RiskSignal`, `RiskAssessment`, `RiskAction`, `RiskThresholds`,
+  `ConsistencyChecker`, `IdentityResolution`, `IdentityEvidence`, `AccessContext`,
+  `AccessRequest`, `Authority`, `AuthzPolicy`, `Decision`, `DenyAllPolicy`, `RequestTarget`,
+  `EffectClass`, `TenantScope`, `ReviewReason`.
+- `delegation`/`mandate`: `DelegationPolicy`, `MandatePolicy`, `ConfirmationPolicy`,
+  `DelegationGrant`, `VerifiedDelegation`, `VerifiedMandate`, `ConfirmedEffect`, `Scope`,
+  `Scopes`, `Money`, `CurrencyCode`.
+- `receipt`/`receipt_body`: `ActionClaim`, `ReceiptBody`, `ReceiptBodyBuilder`, `ReceiptHeader`,
+  `ReceiptEvidence`, `ReceiptContext`, `ReceiptId`, `HashAlgorithm`, `Digest`, `SignedReceipt`,
+  `VerifiedReceipt`, `SignatureSuiteId`, `SignatureBytes`, `SchemaVersion`, `ReceiptIssuer`,
+  `ReceiptVerifier`, `ActorSnapshot`.
+- `session`/`engine`/`vault`: `HumanSession`, `SessionView`, `SessionState`, `SessionStatus`,
+  `Validity`, `SessionStore` (inclui `credential_epoch`/`invalidate_subject`), `SessionPolicy`,
+  `AuthEngine` (inclui `revoke_subject`), `AuthEngineBuilder`, `MissingPolicy`,
+  `PolicyConfigured`, `StepUpAction`, `StepUpProof`, `PolicyFn`, `Lang`, `TokenVault`,
+  `SecretBytes`, `TokenHandle`, `TokenKind`; sob `std`, `std_support::{MemorySessionStore,
+  SystemClock}`. Ciclo de vida: `CredentialEpoch`, `AdministratorId`, `CredentialReset`,
+  `CredentialResetRegistry`, `TrustedAdministrator`, `ManualRecoveryPolicy`,
+  `ManualTrustedVerification`, `ManualRecoveryEngine`, `ManualRecoveryOutcome`; guia
+  [`docs/usage/09`](docs/usage/09-recuperacao-e-ciclo-de-vida.md) e `ADR-auth-027`.
+- `contract`/`error`: IDs opacos (`SubjectId`, `SessionId`, `ActionId`, `ResourceRef`,
+  `TenantId`, `DestinationId`, `PurposeId`, `Timestamp`, `Duration`, ...), `AuthError`,
+  `ReceiptError`, `BoxFuture`.
+
+## Invariantes e comportamento
+
+- `auth.verify.always`: provedor valida protocolo antes de `VerifiedIdentity`; OIDC confere
+  `iss`/`aud`/`exp`/assinatura/`nonce`; OAuth-only não aceita `id_token` e revalida `/user`.
+- `auth.flow.single_use`: `state`/PKCE (e `nonce` quando OIDC) consumidos uma vez; replay/
+  expiração/provedor divergente negam; `AuthFlow::start` é OIDC, `start_oauth_only` é OAuth-only.
+- `auth.no_id_token_in_api`: `id_token` nunca vira header; APIs usam `access_token` autorizado.
+- `auth.subject.pseudonymous`: `SubjectId` pseudônimo; CPF/e-mail/segredo nunca em golden/log/erro.
+- `auth.assurance.declared`: assurance vem de fonte declarada (`Provider`/`Policy`/...); nunca
+  inferida por presença de sessão.
+- `auth.provider.policy_only`: provedor é política; Gmail não é provedor; sem protocolo no crate.
+- `auth.email.verified`: `VerifiedEmail` só existe com `email_verified` verdadeiro.
+- `auth.no_crypto_owned`: núcleo sem JWT/JWKS/HTTP/KDF/crypto; `boundary_imports` prova `Cargo.toml`.
+- `auth.status.semantic`: estados de sessão e `Lang` na fonte única semântica.
+- `auth.no_password_hostile_rules`: sem bloquear colagem/autofill nem campos hostis; OTP em um input.
+- `auth.engine.session_lifecycle`: `AuthEngine` cria sessão com `auth_time`/métodos, persiste via
+  `SessionStore`, autoriza só sessão ativa e revoga por status; erro de store nunca vira `Permit`.
+- `auth.engine.step_up`: `require_step_up` escolhe fator elegível em ordem determinística;
+  `complete_step_up` exige fator registrado, propósito `StepUp` e método igual, registra
+  `AmrEntry` e só eleva assurance.
+- `auth.engine.policy_required`: `AuthEngineBuilder::build` só existe em `PolicyConfigured`;
+  sem `.policy(...)` o código não compila (`tests/ui/ui.engine_policy_required.rs`).
+
+### Engine e caminho simples
+
+`AuthEngine::builder(store).policy(Arc::new(...)).factor(Arc::new(...)).build()` compõe sessão,
+autorização e step-up sobre portas injetadas. `sign_in`, `authorize`, `revoke`,
+`require_step_up` e `complete_step_up` são o caminho comum; `PolicyFn` cria uma `AuthzPolicy`
+pura; `StepUpAction` distingue `Challenge`/`EnrollmentRequired`/`NotConfigured`/`Unavailable`/
+`Denied`. `authorize` cobre `Authority::Human`; delegação/mandato continuam no contrato de baixo
+nível. `MemorySessionStore`/`SystemClock` são `std`, processo-local e não persistência de
+produção; sem `std`, injete `SessionStore` e relógio explícitos. O controle avançado continua
+disponível pelas portas (`AuthFlow`, `AmrLedger`, `SecondFactor`, `AuthzPolicy`, `SessionStore`).
+O exemplo executável é `crates/auth-auy/examples/quickstart.rs`.
+
+### Step-up/MFA
+
+`StepUpPolicy::new(min_level, max_age, allowed_methods).evaluate(&ledger, now, registered,
+max_future_skew)` devolve `Satisfied` somente se `auth_time` existe, prova é elegível/registrada,
+método permitido, nível >= mínimo e idade `< max_age`; `max_age = 0` nunca satisfaz; prova futura
+além do skew é `Denied`; sem fator registrado é `NotConfigured`; recovery padrão (`Aal1`/não
+elegível) não é step-up, e `RecoveryFactor::with_explicit_step_up()` é opt-in do root que declara
+perfil e prova `Aal2`. `AuthEngine::require_step_up` devolve `Challenge { offer }`; o
+`ChallengeOffer::presentation()` carrega dados públicos opcionais (o JSON WebAuthn serializado
+pelo fator) e o engine não os interpreta. No step-up WebAuthn o root usa a oferta do engine e não
+chama `begin_authentication` de novo.
+`HardeningPolicy` decide admissão antes de KDF: `Allowed`, `Busy`, `Throttled`, `Locked`,
+`LimitExceeded`; `HardeningDecision::check()` converte em `FactorError`. TOTP/WebAuthn/recovery
+recebem `Arc<dyn HardeningGate>` e chamam `admit()` antes de consumir desafio/KDF; negação não
+gasta KDF nem apaga o desafio. `RecoveryKdfEngine` (CPU síncrono) é separado de `RecoveryKdf`
+(porta async); `InlineRecoveryKdf` existe para testes/sync e `BlockingRecoveryKdf` do harness usa
+`spawn_blocking`. `freshness_for` reporta a prova mais recente do método.
+
+### Ciclo de vida, senha e recuperação confiada
+
+`SessionStore::invalidate_subject` avança a época do sujeito e invalida todas as sessões;
+`AuthEngine::sign_in` grava a época em `SessionView` e `active_session`/`authorize` rejeitam
+época antiga; `AuthEngine::revoke_subject` é o atalho. `ProviderKind::Local` só aceita métodos
+locais (`Password`, `RecoveryCode`, `Totp`, `Passkey`); senha/recovery são sempre `Aal1` e
+TOTP/passkey fortes podem `Aal2` dentro do teto; `Federated`/`Unknown` são rejeitados.
+`auth-auy-password`: `PasswordHasher` Argon2id versionado/rehash, `PasswordAuthenticator`
+(`enroll`/`authenticate`/`change`/`reset_password`/`remove`, erro uniforme e KDF dummy),
+`PasswordResetService` (token 256 bits em hex, verifier Argon2id, TTL, consumo atômico,
+`invalidate_subject` antes de salvar senha, `CredentialReset` remove token e senha). TOTP:
+`TotpStore::save_secret`/`delete_secret`; `generate_secret` + `confirm_enrollment_code` +
+`set_secret`/`remove_secret`. WebAuthn: `remove_passkey`/`delete_passkeys`. Recovery:
+`RecoveryHasher::issue_code`, `RecoveryFactor::install_verifier`, `begin_for_subject`/
+`verify_for_subject`, store `save_verifier`/`delete_verifier` (um verifier ativo; rotação
+substitui). Reset manual: `TrustedAdministrator::try_new` exige `HumanSession` ativa;
+`ManualTrustedVerification::try_new` vincula admin, alvo, `EvidenceRef`, janela 1..=3600 s;
+`ManualRecoveryEngine::execute` revalida sessão administrativa no mesmo `SessionStore`, executa
+`CredentialResetRegistry` não vazio (inválida sessões antes das portas) e devolve
+`ManualRecoveryOutcome`; falha de porta não reabre sessão. O root autentica/autoriza o admin e
+registra auditoria; a lib não grava log próprio.
+
+### QR Code TOTP (`auth-auy-totp` `qr`)
+
+Com `qr` (liga `std`) ou `auth-auy-adapters/mfa-totp-qr`: `TotpFactor::provisioning(&identity,
+issuer, account)` carrega o segredo do `TotpStore` (`NotEnrolled` se ausente);
+`TotpProvisioning::{new, config, uri, qr_svg}` e `ProvisioningUri::as_str` cobrem o root que
+gera o segredo. `TotpQrOptions::{default, new(lado, margem), with_size, with_margin,
+with_module_shape, with_finder_shape, with_finder_center_shape, with_colors, with_logo}` mantém
+lado SVG 128..=2048 e margem quiet-zone; `QrModuleShape` tem seis formas, `QrFinderShape`
+(`Square`/`Dot`/`ExtraRounded`/`FromDots`) e `QrFinderCenterShape` (`Square`/`Dot`/`FromDots`)
+controlam os padrões de posicionamento. `QrLogo::new` aceita PNG/JPEG/WebP até 1 MiB, com
+`with_size_ratio` 0.10..=0.35, `with_padding` 0..=64, `with_border(width≤32, cor)` e
+`with_border_radius` 0..=32; o logo é centralizado em data URI com ocultação dos módulos e a
+borda é um `<rect>` antes do `<image>`; correção é `H` com logo e `Q` sem. Cores iguais e
+parâmetros inválidos falham com `InvalidInput`. A saída é SVG (`<?xml ...?>`, `viewBox`
+explícito), sem raster/PDF do `qr-code-styling`; URI e SVG contêm o segredo TOTP e nunca vão
+para log/cache público. `Debug`/`Display` de `ProvisioningUri`/`TotpProvisioning` redigem e a
+URI é limpa no drop.
+
+### Autorização, agente e confirmação
+
+`AccessRequest` exige alvo/tenant/escopo/audiência/propósito; `AuthzPolicy::decide` devolve
+`Decision` fechada (`Permit`, `Deny`, `StepUp`, `RequireEnrollment`, `Review`, `Confirm`).
+`DenyAllPolicy` é o default do fallback do engine; o builder não compila sem política explícita.
+Erro de store/política nega. `RiskPolicy` só eleva exigência.
+Delegação/mandato exigem escopo sem wildcard/vazio, audiência/prazo/valor; `ConfirmationPolicy`
+exige humano fresco com assurance mínima e agente nunca confirma o próprio efeito.
+
+### Recibos
+
+`ReceiptBody` é canônico (sem payload cru/`Value`); `ReceiptBody::builder()` monta o corpo e
+`ActorSnapshot::from_human_session` converte a sessão em ator; `ReceiptId` deriva do CBOR sem
+assinatura. `ReceiptBody` também mantém o construtor direto tipado para testes/adaptadores.
+`auth-auy-receipts`: `canonical_bytes`, `body_digest`, `receipt_id`,
+`Ed25519ReceiptIssuer::from_seed`, `Ed25519ReceiptVerifier::{new,insert_key,remove_key}`.
+SHA-256 default; `HashAlgorithm::Blake3` sem feature devolve `unsupported`; `Debug` redige segredo.
+
+### Harness web
+
+Telemetria é `feature = "telemetry"` em cada crate de lógica (`commons-auy` opcional, `default = []`),
+encaminhada pela fachada; o harness usa `commons-auy` diretamente. Nenhuma biblioteca instala
+subscriber global; campos em allowlist (`op`, `variant`, `phase`, `elapsed_ns`, `outcome`,
+`error_type`, `message`) e sem segredo/PII. Sem subscriber DEBUG não há leitura de relógio.
+
+`AuthBridge` implementa `router_auy::authority::Authorizer`: `Permit` devolve
+`Authorization::session().with_context(BridgeContext)`, `StepUp`/`RequireEnrollment`/`Review`
+viram erros de rota correspondentes, o resto nega. `BridgeLedger` exige `Grant` de sessão,
+contexto `BridgeContext` e confirmação aprovada para o mesmo sujeito. Helpers cobrem cookies
+`__Host-`, CSRF/Origin, CORS allowlist, headers/CSP, cache classes, `returnTo` allowlist, UI de
+login/OTP acessível. `OidcProvider`/`OAuthOnlyProvider` são referência não publicada.
+
+## Verificação e limites
+
+`./tools/verify.sh --strict` roda fmt, clippy (all/no-default), testes (all/no-default), doc,
+links, manifesto, lints, instrumentação (`check_instrumentation.py`), compilação de benches,
+tamanho, deny (com exceção documentada `ADR-auth-017` no harness), machete, typos e package-list.
+Gates externos (cargo-hack, cargo-audit, fuzz, mutação, Sonar, semver) são impressos como
+`not_run` externos com dono/`required_at`. Benchmarks Criterion rodam com `cargo bench -p
+auth-auy-harness --all-features --bench auth` (recibos, step-up, hardening/telemetria, KDF e
+executor bloqueante) e o teste `allocations.rs` mede o buffer canônico; evidências em
+`docs/evidence/`. Ainda `pending`: evidência manual de navegador/AT/dispositivos/provedores/LGPD/
+KMS, Sonar, dry-run/publicação e prova profunda de fuzz/mutação.

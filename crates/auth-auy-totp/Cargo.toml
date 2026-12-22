@@ -1,0 +1,33 @@
+[package]
+name = "auth-auy-totp"
+description = "Adaptador TOTP (RFC 6238) para o contrato auth-auy, com replay e hardening."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+include = ["/src", "/README.md", "/LICENSE-*", "/CHANGELOG.md"]
+
+[features]
+default = []
+std = ["totp-rs/std", "getrandom/std"]
+telemetry = ["dep:commons-auy"]
+qr = ["std", "dep:qr-code-styling", "dep:zeroize", "totp-rs/otpauth"]
+
+[dependencies]
+auth-auy = { workspace = true }
+commons-auy = { workspace = true, optional = true }
+qr-code-styling = { workspace = true, optional = true }
+totp-rs = { workspace = true }
+getrandom = { workspace = true }
+zeroize = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

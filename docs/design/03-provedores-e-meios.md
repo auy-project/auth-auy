@@ -1,12 +1,17 @@
 # auth-auy — provedores e meios de autenticação
 
+> **Atualização (2026-12-22):** provedores de referência OIDC/OAuth2 foram implementados no
+> harness (`publish = false`) e o núcleo cobre `AuthFlow`/`ProviderKind`; homologação real dos
+> provedores segue `manual pendente`. O texto abaixo preserva o desenho de origem; estado atual em
+> [`../usage/02-login-e-identidade.md`](../usage/02-login-e-identidade.md).
+
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
 > **Norma:** [`../../MODULE.md`](../../MODULE.md), `MAIA-manifest/manifesto/` (03, 07, 23) e
 > `project-guidelines/docs/06-superficie-publica.md`; em divergência, o manifesto prevalece.
 > **Referências de estudo:** [`../ref/00-panorama.md`](../ref/00-panorama.md).
 > **Integração de borda:** cookies, headers, redirects, CSRF, UI e HTTP em
 > [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md); consumo e
-> expectativas do `router-auy` 0.4.0 em [`07-consumo-do-router.md`](07-consumo-do-router.md).
+> expectativas do `router-auy` 0.5.0 em [`07-consumo-do-router.md`](07-consumo-do-router.md).
 
 ## 1. Regra organizadora
 

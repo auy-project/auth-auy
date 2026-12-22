@@ -1,0 +1,5 @@
+error[E0599]: no variant, associated function, or constant named `Gmail` found for enum `ProviderKind` in the current scope
+ --> tests/ui/ui.provider_config_only.rs:2:37
+  |
+2 |     let _ = auth_auy::ProviderKind::Gmail;
+  |                                     ^^^^^ variant, associated function, or constant not found in `ProviderKind`

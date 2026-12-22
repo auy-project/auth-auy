@@ -1,5 +1,10 @@
 # auth-auy — recibos de ação assinados
 
+> **Atualização (2026-12-22):** o desenho foi implementado em `auth-auy`/`auth-auy-receipts` e no
+> harness, com SHA-256 default, BLAKE3 opt-in e Ed25519; revisão criptográfica independente,
+> anchor externa e PQC seguem `manual pendente`. O texto abaixo preserva o desenho de origem;
+> estado atual em [`../usage/06-recibos-de-acao.md`](../usage/06-recibos-de-acao.md).
+
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
 > **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../MAIA-manifest/manifesto/`; em
 > divergência, o `MODULE.md` prevalece.
@@ -206,7 +211,7 @@ Quando uma operação exige recibo, o destino deve usar outbox/transação e ide
 intenção de recibo, emissão/ancoragem, só então resposta de sucesso; falha fecha a resposta e não
 finge que a ação ocorreu. Se o efeito já foi aplicado e o recibo ficou pendente, o estado precisa
 ser explícito. Cadeia global no núcleo criaria serialização; prefira stream por tenant/sujeito ou
-lotes Merkle no adaptador. No `router-auy` 0.4.0, `ConfirmationLedger` confirma o efeito com o
+lotes Merkle no adaptador. No `router-auy` 0.5.0, `ConfirmationLedger` confirma o efeito com o
 `Grant`/`EffectRequest`, mas não emite recibo; a emissão e o vínculo recibo↔confirmação ficam no
 adaptador/root, conforme [`07-consumo-do-router.md`](07-consumo-do-router.md).
 

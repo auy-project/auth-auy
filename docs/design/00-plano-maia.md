@@ -1,11 +1,17 @@
 # auth-auy — plano MAIA
 
+> **Atualização (2026-12-22):** o desenho foi implementado no workspace `0.1.0` e verificado
+> localmente por `./tools/verify.sh --strict`; a publicação e o aceite manual/externo continuam
+> pendentes. Este documento preserva o estado de origem como registro histórico; estado atual em
+> [`../implementation/README.md`](../implementation/README.md), [`../usage/README.md`](../usage/README.md)
+> e [`../../MODULE.md`](../../MODULE.md).
+
 **Status: rascunho, não é contrato nem medição.** O nome AIOA foi aposentado; onde houver histórico ou
 material antigo, leia MAIA (`project-guidelines/docs/14-conformidade-maia.md`). Norma:
 `MAIA-manifest/manifesto/` (03, 04, 07, 15, 19, 28), `project-guidelines/docs/` (03, 04, 06, 09, 13, 14, 16)
 e [`MODULE.md`](../../MODULE.md); em divergência, o manifesto do módulo prevalece.
 
-> **Superfícies consumidas:** `router-auy` 0.4.0, `template-auy` 0.4.0 e `html-auy` 0.4.0 são
+> **Superfícies consumidas:** `router-auy` 0.5.0, `template-auy` 0.5.0 e `html-auy` 0.4.0 são
 > implementações de referência já verificadas por seus gates; o crate `auth-auy` continua proposta.
 
 ## 1. Estado atual
@@ -17,9 +23,9 @@ ADR, gate executado nem versão publicada. `MODULE.md` já declara `id: auth`, `
 nomeia `auth.contract`, `login.rs`, `login.test` e `assurance.rs`, que ainda não existem. Portanto
 **ainda não é um módulo verificável do MAIA**: é uma proposta de desenho. Não há tag de versão.
 
-**Superfícies já implementadas que o root pode consumir:** `router-auy` 0.4.0 (registry fechado,
+**Superfícies já implementadas que o root pode consumir:** `router-auy` 0.5.0 (registry fechado,
 `Authorizer::decide`, `Grant`, `ConfirmationLedger`, `CsrfConfig` e erros de auth estáveis),
-`template-auy` 0.4.0 (`view!`, `FieldState` tipado para autenticação, `Field::input` e
+`template-auy` 0.5.0 (`view!`, `FieldState` tipado para autenticação, `Field::input` e
 `ShellData::status_id`) e `html-auy` 0.4.0 (`Field`, `Autocomplete`, `InputMode`, `EnterKeyHint`,
 `Autocapitalize`, `Autocorrect`, `audit` com `autofocus_unique` e região viva `status`). Eles
 continuam externos ao `auth-auy`: a view não abre sessão, não valida credencial, não decide MFA e

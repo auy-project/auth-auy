@@ -1,0 +1,43 @@
+[package]
+name = "auth-auy-harness"
+description = "Harness de referência não publicável para integração web do auth-auy."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = []
+
+[dependencies]
+auth-auy = { workspace = true, features = ["telemetry"] }
+auth-auy-recovery = { workspace = true, features = ["std", "telemetry"] }
+commons-auy = { workspace = true }
+tokio = { workspace = true }
+router-auy = { workspace = true, default-features = false }
+template-auy = { workspace = true }
+html-auy = { workspace = true, features = ["audit"] }
+http = { workspace = true }
+url = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+openidconnect = { workspace = true }
+oauth2 = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+subtle = { workspace = true }
+
+[dev-dependencies]
+auth-auy-receipts = { workspace = true, features = ["std", "blake3", "telemetry"] }
+criterion = { workspace = true }
+dhat = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "auth"
+harness = false

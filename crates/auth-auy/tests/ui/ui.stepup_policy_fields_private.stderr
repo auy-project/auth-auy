@@ -1,0 +1,16 @@
+error: cannot construct `StepUpPolicy` with struct literal syntax due to private fields
+ --> tests/ui/ui.stepup_policy_fields_private.rs:2:13
+  |
+2 |     let _ = auth_auy::StepUpPolicy {
+  |             ^^^^^^^^^^^^^^^^^^^^^^
+3 |         min_level: auth_auy::AssuranceLevel::Aal2,
+  |         ----------------------------------------- private field
+  |
+  = note: ...and other private fields `max_age` and `allowed_methods` that were not provided
+help: you might have meant to use the `new` associated function
+  |
+2 -     let _ = auth_auy::StepUpPolicy {
+3 -         min_level: auth_auy::AssuranceLevel::Aal2,
+4 -     };
+2 +     let _ = auth_auy::StepUpPolicy::new(_, _, _);
+  |

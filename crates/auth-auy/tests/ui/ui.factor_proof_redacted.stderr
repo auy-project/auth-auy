@@ -1,0 +1,16 @@
+error[E0423]: cannot initialize a tuple struct which contains private fields
+ --> tests/ui/ui.factor_proof_redacted.rs:2:23
+  |
+2 |     let _ = auth_auy::FactorProof(vec![1, 2, 3]);
+  |                       ^^^^^^^^^^^
+  |
+  = note: a struct named `auth_auy::FactorProof` exists in another namespace
+note: constructor is not visible here due to private fields
+ --> src/factor.rs
+  |
+  | pub struct FactorProof(Vec<u8>);
+  |                        ^^^^^^^ private field
+help: you might have meant to use the `transient_bytes` associated function
+  |
+2 |     let _ = auth_auy::FactorProof::transient_bytes(vec![1, 2, 3]);
+  |                                  +++++++++++++++++

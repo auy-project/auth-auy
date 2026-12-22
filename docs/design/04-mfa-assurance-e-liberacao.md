@@ -1,5 +1,11 @@
 # auth-auy — MFA, assurance, risco e liberação de acesso
 
+> **Atualização (2026-12-22):** o desenho de assurance, step-up, MFA, risco e autorização foi
+> implementado e testado no workspace `0.1.0`; homologação de aparelhos/provedores reais segue
+> `manual pendente`. O texto abaixo preserva o desenho de origem; estado atual em
+> [`../implementation/README.md`](../implementation/README.md) e
+> [`../usage/03-mfa-assurance-step-up.md`](../usage/03-mfa-assurance-step-up.md).
+
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
 > **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../MAIA-manifest/manifesto/`; em divergência,
 > o manifesto e o `MODULE.md` prevalecem.
@@ -223,7 +229,7 @@ vez em [`02`](02-integracao-ia-profunda.md) §5; este desenho fixa a semântica 
 - `AuthzPolicy` é implementável por tabela pura (`authorize(role, action)`) ou por adaptador
   opcional sobre Cedar (recomendado primeiro), OpenFGA (ReBAC), OPA (Rego institucional) ou Casbin
   (RBAC leve). Nenhuma engine/DSL entra no crate.
-- No `router-auy` 0.4.0, o composition root implementa `Authorizer::decide` e traduz as variantes
+- No `router-auy` 0.5.0, o composition root implementa `Authorizer::decide` e traduz as variantes
   de `Decision` para `Authorization`/`Grant`/`RouteError`; o mapeamento estável (incluindo
   `StepUpRequired`, `EnrollmentRequired`, `ReviewRequired` e `Confirm` × `ConfirmationLedger`) está
   em [`07-consumo-do-router.md`](07-consumo-do-router.md).
@@ -260,7 +266,7 @@ vez em [`02`](02-integracao-ia-profunda.md) §5; este desenho fixa a semântica 
   uniforme. A Signal API do navegador, se adotada, é opcional e só é chamada após resposta `404`
   explícita para credencial desconhecida dentro do fluxo correspondente (login ou step-up), com
   rate-limit e fallback; nunca em outro erro e não substitui desafio/verificação no servidor.
-  Detalhes de UI, da superfície tipada (`template-auy` 0.4.0 + `html-auy` 0.4.0:
+  Detalhes de UI, da superfície tipada (`template-auy` 0.5.0 + `html-auy` 0.4.0:
   `FieldState`, `Field::input`, `Autocomplete`, `InputMode`, `EnterKeyHint` e
   `ShellData::status_id`) e detecção de capacidade ficam em [`06`](06-integracao-web-e-empacotamento.md).
 - TOTP: segredo de entropia suficiente fica no cofre, o passo aceito é gravado atomicamente e

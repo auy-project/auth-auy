@@ -1,5 +1,11 @@
 # auth-auy — integração web e empacotamento
 
+> **Atualização (2026-12-22):** os requisitos de borda deste desenho estão implementados no
+> harness de referência `auth-auy-harness` (`publish = false`) e o guia operacional está em
+> [`../usage/07-integracao-web-router-template.md`](../usage/07-integracao-web-router-template.md);
+> a homologação em navegador/AT/provedor real continua `manual pendente`. O texto abaixo preserva
+> o desenho de origem.
+
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
 > **Norma:** [`../../MODULE.md`](../../MODULE.md), `MAIA-manifest/manifesto/` (03, 07, 23) e
 > `project-guidelines/docs/` (03, 04, 06, 13, 14); em divergência, o manifesto prevalece.
@@ -16,7 +22,7 @@ autoriza. O **composition root** escolhe armazenamento de sessão, cookies, head
 chaves, relógio/ids, adaptadores e superfície de login; o **adaptador** valida protocolo/JWT/JWKS/
 WebAuthn/TOTP e executa o desafio; o **destino** autoriza a requisição concreta.
 
-O `router-auy` 0.4.0 já fornece `Authorizer::decide` com `Authorization`/`Grant` contextual,
+O `router-auy` 0.5.0 já fornece `Authorizer::decide` com `Authorization`/`Grant` contextual,
 `AuthRequirement`, `CsrfConfig`, `COOKIE`/`COOKIES`, `ConfirmationLedger::decide_async` e os erros
 estáveis `auth.step_up_required`, `auth.enrollment_required` e `auth.review_required`. Emissão e
 limpeza de cookies, atributos, headers, redação e chaves continuam no root/adaptador; o router só
@@ -25,12 +31,12 @@ valida o manifesto declarado e sela o `Grant`. O encaixe concreto está em
 efeito por middleware ou substitui `AuthzPolicy`.
 
 A superfície HTML de login/OTP/passkey também já tem primitivas implementadas em
-`template-auy` 0.4.0 + `html-auy` 0.4.0: `template_auy::prelude::*` reexporta `Field`,
+`template-auy` 0.5.0 + `html-auy` 0.4.0: `template_auy::prelude::*` reexporta `Field`,
 `FieldName`, `FieldState`, `Autocomplete`, `InputMode`, `EnterKeyHint`, `Autocapitalize`,
 `Autocorrect` e `view!`; a view não abre sessão, não valida credencial, não decide MFA e não emite
 cookie/CSRF. O root usa essas primitivas para montar o formulário e o router para validar CSRF,
 origem, sessão e autorização; a receita completa está em
-[`template-auy/docs/usage/README.md`](../../../template-auy/docs/usage/README.md) (versão 0.4.0).
+[`template-auy/docs/usage/README.md`](../../../template-auy/docs/usage/README.md) (versão 0.5.0).
 
 ## 1. Cookies, sessão e logout
 
@@ -99,12 +105,12 @@ origem, sessão e autorização; a receita completa está em
 
 ## 3. Superfície HTML, acessibilidade e performance
 
-O crate não renderiza HTML. O `html-auy` 0.4.0 e o `template-auy` 0.4.0 já entregam a
+O crate não renderiza HTML. O `html-auy` 0.4.0 e o `template-auy` 0.5.0 já entregam a
 superfície tipada de formulário, OTP e passkey; o root/adaptador deve usá-la e ainda cumprir sessão,
 CSRF, cookies, headers, redirects, CSP e a cerimônia JavaScript de passkey/OTP. A referência geral
 de HTML/CSS e Web Vitals é do framework; aqui ficam só as consequências para autenticação.
 
-| Regra de auth | Já garantido por `template-auy` 0.4.0 + `html-auy` 0.4.0 | Continua no root/adaptador |
+| Regra de auth | Já garantido por `template-auy` 0.5.0 + `html-auy` 0.4.0 | Continua no root/adaptador |
 |---|---|---|
 | `<form>` e campos semânticos | `template_auy::Form`, `view!` reexportado no prelude e `Field::{input,text,select,textarea,checkbox}` com `label`/`id`/`name`/`aria-*` coerentes | Escolher rota, `Method::Post`, CSRF, validação de sessão e mensagens de erro |
 | Tokens de preenchimento | `FieldState::autocomplete(Autocomplete::parse(...))`; `Autocomplete` inclui `username`, `current-password`, `new-password`, `one-time-code`, `username webauthn` | Fornecer o token correto por fluxo e não bloquear `paste`/autofill |
@@ -155,7 +161,7 @@ de HTML/CSS e Web Vitals é do framework; aqui ficam só as consequências para 
   Conditional UI e a rearma depois; `rpId` sempre vem das opções do servidor, nunca de
   `window.location.hostname`. Step-up/reautenticação restringe `allowCredentials` às credenciais do
   usuário ativo e o servidor confere o `userHandle`/credencial ao subject. A view
-  `template-auy` 0.4.0 emite apenas o HTML/atributos tipados; a cerimônia e a decisão ficam no
+  `template-auy` 0.5.0 emite apenas o HTML/atributos tipados; a cerimônia e a decisão ficam no
   adaptador/root.
 - **Signal API progressiva:** `signalUnknownCredential` só após resposta `404` explícita para
   credencial desconhecida no fluxo correspondente (login pré-auth ou step-up do usuário ativo),

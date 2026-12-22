@@ -1,0 +1,11 @@
+error[E0599]: no associated function or constant named `default` found for struct `DenyAllPolicy` in the current scope
+ --> tests/ui/ui.deny_all_policy_required.rs:2:38
+  |
+2 |     let _ = auth_auy::DenyAllPolicy::default();
+  |                                      ^^^^^^^ associated function or constant not found in `DenyAllPolicy`
+  |
+note: if you're trying to build a new `DenyAllPolicy`, consider using `DenyAllPolicy::new` which returns `DenyAllPolicy`
+ --> src/authz.rs
+  |
+  |     pub const fn new() -> Self {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^

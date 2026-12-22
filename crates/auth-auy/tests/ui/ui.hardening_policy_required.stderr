@@ -1,0 +1,22 @@
+error[E0599]: no associated function or constant named `default` found for struct `HardeningPolicy` in the current scope
+ --> tests/ui/ui.hardening_policy_required.rs:2:40
+  |
+2 |     let _ = auth_auy::HardeningPolicy::default();
+  |                                        ^^^^^^^ associated function or constant not found in `HardeningPolicy`
+  |
+note: if you're trying to build a new `HardeningPolicy` consider using one of the following associated functions:
+      HardeningPolicy::try_new
+      HardeningPolicy::recommended
+ --> src/hardening.rs
+  |
+  | /     pub const fn try_new(
+  | |         max_attempts: u32,
+  | |         window: Duration,
+  | |         max_in_flight: u32,
+  | |         queue_limit: u32,
+  | |         budget_units: u32,
+  | |     ) -> Result<Self, AuthError> {
+  | |________________________________^
+...
+  |       pub const fn recommended() -> Result<Self, AuthError> {
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

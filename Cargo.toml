@@ -1,0 +1,172 @@
+[workspace]
+members = [
+    "crates/auth-auy",
+    "crates/auth-auy-receipts",
+    "crates/auth-auy-totp",
+    "crates/auth-auy-webauthn",
+    "crates/auth-auy-recovery",
+    "crates/auth-auy-password",
+    "crates/auth-auy-adapters",
+    "harness/auth-web",
+]
+exclude = ["_ref", "fuzz"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/auy-project/auth-auy"
+readme = "README.md"
+keywords = ["web", "auy", "auth", "webauthn", "oidc"]
+categories = ["web-programming", "authentication"]
+publish = ["crates-io"]
+
+[workspace.dependencies]
+auth-auy = { version = "0.1.0", path = "crates/auth-auy" }
+auth-auy-receipts = { version = "0.1.0", path = "crates/auth-auy-receipts" }
+auth-auy-totp = { version = "0.1.0", path = "crates/auth-auy-totp" }
+auth-auy-webauthn = { version = "0.1.0", path = "crates/auth-auy-webauthn" }
+auth-auy-recovery = { version = "0.1.0", path = "crates/auth-auy-recovery" }
+auth-auy-password = { version = "0.1.0", path = "crates/auth-auy-password" }
+auth-auy-adapters = { version = "0.1.0", path = "crates/auth-auy-adapters" }
+commons-auy = "0.1.1"
+router-auy = { version = "0.5.0", path = "../router-auy/crates/router-auy" }
+template-auy = { version = "0.5.0", path = "../template-auy/crates/template-auy" }
+html-auy = { version = "0.4.0", path = "../html-auy/crates/html-auy" }
+sha2 = { version = "0.10.9", default-features = false }
+blake3 = { version = "1.8.9", default-features = false }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "alloc", "zeroize"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "password-hash", "zeroize"] }
+totp-rs = { version = "6.0.0", default-features = false, features = ["alloc", "zeroize"] }
+qr-code-styling = { version = "0.2.4", default-features = false }
+webauthn-rs = { version = "0.6.3", default-features = false }
+subtle = { version = "2.6.1", default-features = false }
+zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
+getrandom = { version = "0.3.4", default-features = false }
+base64 = { version = "0.22.1", default-features = false, features = ["alloc"] }
+url = "2.5.9"
+http = "1"
+http-body-util = "0.1"
+form_urlencoded = "1"
+serde = { version = "1.0.228", features = ["derive"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+serde_json = "1.0.145"
+openidconnect = { version = "4.1.0", default-features = false }
+oauth2 = { version = "5.0.0", default-features = false }
+jsonwebtoken = "9.3.1"
+proptest = "1"
+trybuild = "1"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+dhat = "0.3.3"
+tracing = "0.1"
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_qualifications = "deny"
+unused_lifetimes = "deny"
+elided_lifetimes_in_paths = "deny"
+single_use_lifetimes = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unreachable_pub = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+let_underscore_drop = "deny"
+macro_use_extern_crate = "deny"
+meta_variable_misuse = "deny"
+non_ascii_idents = "deny"
+noop_method_call = "deny"
+unused_import_braces = "deny"
+variant_size_differences = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+unused_footnote_definition = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+redundant_homepage = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+style = { level = "deny", priority = -1 }
+complexity = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+# webauthn-rs 0.6 arrasta RustCrypto novo (digest 0.11/sha2 0.11/base64 0.23) junto do stack
+# usado por commons/router; a duplicação nasce de dependência upstream e não pode ser removida aqui.
+multiple_crate_versions = "allow"
+module_name_repetitions = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+min_ident_chars = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+cast_possible_wrap = "deny"
+cast_precision_loss = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+disallowed_macros = "deny"
+disallowed_fields = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+mem_forget = "deny"
+allow_attributes_without_reason = "deny"
+let_underscore_must_use = "deny"
+let_underscore_untyped = "warn"
+wildcard_imports = "deny"
+multiple_unsafe_ops_per_block = "deny"
+undocumented_unsafe_blocks = "deny"
+exit = "deny"
+disallowed_names = "deny"
+absolute_paths = "warn"
+fn_params_excessive_bools = "deny"
+struct_excessive_bools = "deny"
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+excessive_nesting = "warn"
+assert_is_empty = "allow"
+large_enum_variant = "deny"
+result_large_err = "warn"
+large_types_passed_by_value = "warn"
+large_stack_arrays = "deny"
+large_stack_frames = "warn"
+large_futures = "warn"
+missing_safety_doc = "warn"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+overflow-checks = true
+debug-assertions = true
+
+[profile.profiling]
+inherits = "release"
+strip = "none"
+debug = 1
+
+[patch.crates-io]
+commons-auy = { path = "../commons-auy" }
+html-auy = { path = "../html-auy/crates/html-auy" }

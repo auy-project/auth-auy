@@ -1,0 +1,66 @@
+# Contrato público — auth-auy
+
+Mapa legível do contrato (não gera código, sem front matter; `MODULE.md` é o manifesto).
+Guia operacional por tarefa: [`docs/usage/README.md`](../../docs/usage/README.md); entrada curta:
+[`USAGE.md`](../../USAGE.md).
+
+## Entrada pública
+
+- Portas de autenticação: `AuthFlow`, `AuthFlowStage`, `AuthState`, `AuthNonce`, `PkceVerifier`,
+  `ProviderKind`, `ProviderPolicy`, `FlowCapability`, `EmailDomainPolicy`, `VerifiedIdentity`,
+  `VerifiedEmail`.
+- Garantia e MFA: `Assurance`, `AssuranceLevel`, `AssuranceSource`, `AuthenticationMethod`,
+  `FactorProfile`, `SecondFactor`, `ChallengeOffer`, `ChallengePresentation`, `ChallengeHandle`,
+  `FactorProof`, `FactorProofResult`, `AmrLedger`, `AmrEntry`, `ProofPurpose`, `MethodSet`,
+  `StepUpPolicy`, `StepUpOutcome`, `DenyReason`, `HardeningPolicy`, `HardeningState`,
+  `HardeningDecision`, `HardeningGate`, `HardeningPermit`.
+- Risco e autorização: `RiskPolicy`, `RiskSignal`, `RiskSignalKind`, `RiskAssessment`,
+  `RiskAction`, `RiskThresholds`, `ConsistencyChecker`, `IdentityResolution`, `IdentityEvidence`,
+  `Inconsistency`, `InconsistencyKind`, `Severity`, `AccessContext`, `AccessRequest`, `Authority`,
+  `AuthzPolicy`, `Decision`, `DenyAllPolicy`, `RequestTarget`, `EffectClass`, `TenantScope`,
+  `ReviewReason`.
+- Delegação e confirmação: `DelegationPolicy`, `MandatePolicy`, `ConfirmationPolicy`,
+  `DelegationGrant`, `VerifiedDelegation`, `VerifiedMandate`, `ConfirmedEffect`, `Scope`, `Scopes`,
+  `Money`, `CurrencyCode`.
+- Recibos de ação: `ActionClaim`, `ReceiptBody`, `ReceiptBodyBuilder`, `ReceiptHeader`,
+  `ReceiptEvidence`, `ReceiptContext`, `ReceiptId`, `HashAlgorithm`, `Digest`, `SignedReceipt`,
+  `VerifiedReceipt`, `SignatureSuiteId`, `SignatureBytes`, `SchemaVersion`, `ReceiptIssuer`,
+  `ReceiptVerifier`, `ActorSnapshot`.
+- Sessão, engine e cofre: `HumanSession`, `SessionView`, `SessionState`, `SessionStatus`,
+  `Validity`, `SessionStore`, `SessionPolicy`, `AuthEngine`, `AuthEngineBuilder`,
+  `MissingPolicy`, `PolicyConfigured`, `StepUpAction`, `StepUpProof`, `PolicyFn`, `Lang`,
+  `TokenVault`, `SecretBytes`, `TokenHandle`, `TokenKind`; sob `std`, `MemorySessionStore` e
+  `SystemClock` em `std_support` (reexportados no root).
+- Ciclo de vida e recuperação confiada: `CredentialEpoch`, `AdministratorId`, `CredentialReset`,
+  `CredentialResetRegistry`, `TrustedAdministrator`, `ManualRecoveryPolicy`,
+  `ManualTrustedVerification`, `ManualRecoveryEngine`, `ManualRecoveryOutcome`. `SessionStore`
+  inclui `credential_epoch` e `invalidate_subject`; `ProviderKind::Local` é o único provedor de
+  senha/recovery code local (sempre `Aal1`), aceitando TOTP/passkey locais até o teto do provedor.
+- Erros e contratos: `AuthError`, `ReceiptError`, `BoxFuture`, IDs opacos (`SubjectId`, `SessionId`,
+  `ActionId`, `ResourceRef`, `TenantId`, `Timestamp`, `Duration`, ...).
+
+## Portas e adaptadores
+
+O núcleo é `no_std + alloc`, sem I/O, relógio, RNG ou criptografia própria; `telemetry` é feature
+opt-in sobre `commons-auy` (`default = []`), e `std` só adiciona conveniências de teste/protótipo
+(`MemorySessionStore`, `SystemClock`) sem mudar o contrato ou impor default permissivo. O
+`AuthEngine` é orquestração pura sobre portas injetadas: `SessionStore`, `AuthzPolicy`,
+`SecondFactor`, `StepUpPolicy` e `AssurancePolicy`; `AuthEngineBuilder::build` só existe depois
+de `.policy(...)` (tipestate). O controle avançado continua pelas mesmas portas e tipos de baixo
+nível (`AuthFlow`, `AmrLedger`, `AuthzPolicy`, `SessionStore`, delegados). Adaptadores opcionais
+vivem fora do núcleo: `auth-auy-receipts` (CBOR/Ed25519/SHA-256/BLAKE3), `auth-auy-totp`
+(inclui `qr` opcional para `otpauth://`/SVG estilizado), `auth-auy-webauthn`,
+`auth-auy-recovery`, `auth-auy-password` (Argon2id, login local, troca, reset token e
+`CredentialReset`) e `auth-auy-adapters`; todos aceitam `HardeningGate` e
+expõem `telemetry` encaminhada pela fachada, que também encaminha `std`, `conditional-ui`,
+`mfa-password` e `mfa-totp-qr`.
+
+## Invariantes
+
+`auth.verify.always` · `auth.flow.single_use` · `auth.no_id_token_in_api` · `auth.subject.pseudonymous` ·
+`auth.assurance.declared` · `auth.no_crypto_owned` · `auth.status.semantic` ·
+`auth.no_password_hostile_rules` · `auth.provider.policy_only` · `auth.email.verified` ·
+`auth.hardening.admit_before_kdf` · `auth.recovery.kdf_uniform` · `auth.telemetry.opt_in` ·
+`auth.engine.session_lifecycle` · `auth.engine.step_up` · `auth.engine.policy_required` ·
+`auth.credential.epoch` · `auth.manual_verification.authorized` · `auth.provider.local_only` ·
+`auth.password.fail_closed`.

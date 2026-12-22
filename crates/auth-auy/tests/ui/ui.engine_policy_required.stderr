@@ -1,0 +1,7 @@
+error[E0599]: no method named `build` found for struct `AuthEngineBuilder<MissingPolicy>` in the current scope
+ --> tests/ui/ui.engine_policy_required.rs:6:75
+  |
+6 |     let build = |store: Arc<dyn SessionStore>| AuthEngine::builder(store).build();
+  |                                                                           ^^^^^ method not found in `AuthEngineBuilder<MissingPolicy>`
+  |
+  = note: the method was found for `AuthEngineBuilder<PolicyConfigured>`

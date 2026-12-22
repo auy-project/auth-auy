@@ -1,0 +1,15 @@
+error[E0451]: fields `administrator`, `target`, `authorization_ref`, `issued_at` and `expires_at` of struct `ManualTrustedVerification` are private
+  --> tests/ui/ui.manual_verification_private_fields.rs:10:9
+   |
+ 9 |     ManualTrustedVerification {
+   |     ------------------------- in this type
+10 |         administrator,
+   |         ^^^^^^^^^^^^^ private field
+11 |         target,
+   |         ^^^^^^ private field
+12 |         authorization_ref: EvidenceRef::try_new("case-1").unwrap(),
+   |         ^^^^^^^^^^^^^^^^^ private field
+13 |         issued_at: Timestamp::ZERO,
+   |         ^^^^^^^^^ private field
+14 |         expires_at: Timestamp::ZERO,
+   |         ^^^^^^^^^^ private field

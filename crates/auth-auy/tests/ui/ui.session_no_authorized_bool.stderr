@@ -1,0 +1,5 @@
+error[E0599]: no method named `authorized` found for reference `&SessionView` in the current scope
+ --> tests/ui/ui.session_no_authorized_bool.rs:3:12
+  |
+3 |         _s.authorized()
+  |            ^^^^^^^^^^ method not found in `&SessionView`

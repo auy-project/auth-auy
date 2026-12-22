@@ -1,0 +1,16 @@
+error[E0599]: no associated function or constant named `from_payload` found for struct `ReceiptBody` in the current scope
+ --> tests/ui/ui.receipt_body_no_payload.rs:3:36
+  |
+3 |     let _ = auth_auy::ReceiptBody::from_payload(b"raw");
+  |                                    ^^^^^^^^^^^^ associated function or constant not found in `ReceiptBody`
+  |
+note: if you're trying to build a new `ReceiptBody`, consider using `ReceiptBody::try_new` which returns `ReceiptBody`
+ --> src/receipt.rs
+  |
+  | /     pub const fn try_new(
+  | |         header: ReceiptHeader,
+  | |         actor: ActorSnapshot,
+  | |         claim: ActionClaim,
+  | |         evidence: ReceiptEvidence,
+  | |     ) -> Self {
+  | |_____________^

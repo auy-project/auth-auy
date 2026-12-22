@@ -7,11 +7,31 @@ adoption: critical
 summary: Compõe fluxos OIDC/OAuth2 em identidades verificadas, com assurance e autorização por requisição.
 public:
   contracts: [
-    AuthFlow, VerifiedIdentity, Assurance, AssuranceLevel, AuthenticationMethod,
-    SecondFactor, ChallengeHandle, FactorProof, AmrLedger, StepUpPolicy,
-    AccessContext, AccessRequest, Authority, AuthzPolicy, Decision, TokenVault,
-    ReceiptIssuer, ReceiptVerifier, ActionClaim, ReceiptBody, ReceiptId,
-    HashAlgorithm, SignedReceipt, VerifiedReceipt
+    AuthFlow, AuthFlowStage, AuthState, AuthNonce, PkceVerifier, ProviderKind,
+    ProviderPolicy, FlowCapability, EmailDomainPolicy, VerifiedIdentity, VerifiedEmail,
+    Assurance, AssuranceLevel, AssuranceSource, AuthenticationMethod, FactorProfile,
+    OtpChannel, PhishingResistance, StepUpEligibility, SecondFactor, ChallengeOffer,
+    ChallengePresentation, FactorProof, FactorProofResult, ChallengeHandle, AmrLedger, AmrEntry,
+    ProofPurpose,
+    MethodSet, FactorSet, StepUpPolicy, StepUpOutcome, DenyReason, HardeningPolicy,
+    HardeningState, HardeningDecision, HardeningGate, HardeningPermit, RiskPolicy, RiskSignal,
+    RiskSignalKind,
+    RiskAssessment, RiskAction, RiskThresholds, ConsistencyChecker, IdentityResolution,
+    IdentityEvidence, Inconsistency, InconsistencyKind, Severity, SessionView,
+    HumanSession, SessionState, SessionStatus, Validity, Lang, AccessContext,
+    AccessRequest, Authority, AuthzPolicy, Decision, DenyAllPolicy, RequestTarget,
+    EffectClass, TenantScope, ReviewReason, DelegationPolicy, MandatePolicy,
+    ConfirmationPolicy, DelegationGrant, VerifiedDelegation, VerifiedMandate,
+    ConfirmedEffect, Scope, Scopes, Money, CurrencyCode, TokenVault, SecretBytes,
+    ReceiptIssuer, ReceiptVerifier, ActionClaim, ReceiptBody, ReceiptBodyBuilder,
+    ReceiptHeader, ReceiptEvidence,
+    ReceiptContext, ReceiptId, HashAlgorithm, Digest, SignedReceipt,
+    VerifiedReceipt, SignatureSuiteId, SignatureBytes, SchemaVersion,
+    SessionStore, AuthEngine, AuthEngineBuilder, MissingPolicy, PolicyConfigured,
+    SessionPolicy, StepUpAction, StepUpProof, PolicyFn, MemorySessionStore, SystemClock,
+    CredentialEpoch, AdministratorId, CredentialReset, CredentialResetRegistry,
+    TrustedAdministrator, ManualRecoveryPolicy, ManualTrustedVerification,
+    ManualRecoveryEngine, ManualRecoveryOutcome
   ]
   events:
     - id: IdentityVerified
@@ -29,38 +49,68 @@ commands:
   test: cargo nextest run -E 'package(auth-auy)'
   verify: cargo run -p auy -- verify module=auth --strict
   context: cargo run -p auy -- ctx module=auth --brief
-read_first: [MODULE.md, auth.contract, login.rs, login.test, assurance.rs]
+read_first: [MODULE.md, crates/auth-auy/auth.contract, crates/auth-auy/src/engine.rs, crates/auth-auy/tests/engine.rs, crates/auth-auy/src/login.rs]
 invariants:
   - id: auth.verify.always
     rule: "Toda identidade vira VerifiedIdentity somente após validação do protocolo do provedor: OIDC verifica iss, aud, exp, assinatura e nonce; OAuth-only valida state/PKCE e revalidação /user; nenhum id_token é fabricado."
-    test: login.verified_identity_requires_valid_token
+    test: login_issue_rejects_issuer_audience_expiry_nonce_signature
   - id: auth.flow.single_use
     rule: "state, nonce e verifier PKCE ficam ligados à sessão e são descartados após uso."
-    test: login.replay_is_rejected
+    test: login_replay_is_rejected
   - id: auth.no_id_token_in_api
     rule: "id_token nunca entra em header de API; somente access_token autorizado pelo destino."
-    test: api.id_token_never_forwarded
+    test: github_oauth_only_revalidates_user_and_never_accepts_id_token
   - id: auth.subject.pseudonymous
     rule: "Subject id é pseudônimo interno; CPF/e-mail do provedor não vazam em golden, ctx ou log."
-    test: golden.no_raw_subject
+    test: golden_no_raw_subject
   - id: auth.assurance.declared
     rule: "Nível de confiança (amr/selos gov.br) é dado explícito no contrato, nunca inferido por presença de sessão."
-    test: assurance.explicit_per_provider
+    test: assurance_explicit_per_provider
   - id: auth.provider.policy_only
     rule: "Provedor novo é configuração e golden; nenhum protocolo de provedor entra no crate."
-    test: provider.config_only
+    test: provider_policy_matrix_is_closed_and_no_gmail
   - id: auth.email.verified
     rule: "VerifiedEmail só existe com email_verified do provedor; domínio de e-mail é política, nunca identidade."
-    test: identity.email_requires_verified_claim
+    test: identity_email_requires_verified_claim
   - id: auth.no_crypto_owned
     rule: "O núcleo não implementa JWT, JWKS, HTTP, KDF ou criptografia; isso fica em openidconnect/oauth2 e nos adaptadores opcionais (auth-auy-receipts etc.)."
-    test: boundary.imports
+    test: boundary_imports_core_is_pure
   - id: auth.status.semantic
     rule: "Estados locked, expiring, expired, recovery-available e logged-out viajam no SemanticNode com lang."
-    test: semantic.auth_states_exhaustive
+    test: semantic_auth_states_exhaustive_core
   - id: auth.no_password_hostile_rules
     rule: "Paste/autofill permitidos; senha ≥64 caracteres, espaços e Unicode; ≥10 tentativas; ≥2 meios; sem KBA, biometria única ou SMS único."
-    test: auth.usable_credentials
+    test: auth_usable_credentials_form_has_no_hostile_constraints
+  - id: auth.hardening.admit_before_kdf
+    rule: "Adaptador consulta HardeningGate antes de consumir desafio e antes de KDF/criptografia; negação não gasta KDF nem remove desafio."
+    test: saturated_gate_rejects_before_kdf_and_keeps_challenge
+  - id: auth.recovery.kdf_uniform
+    rule: "Sujeito inexistente e código inválido gastam a mesma contagem de KDF; Argon2id roda fora do executor async no root de referência."
+    test: recovery_unknown_and_wrong_code_spend_same_kdf_call
+  - id: auth.telemetry.opt_in
+    rule: "Telemetria é feature opcional sem subscriber global; desligada não lê relógio e campos emitidos ficam na allowlist sem segredo/PII."
+    test: disabled_instrumentation_is_zero_clock_and_fields_are_allowlisted
+  - id: auth.engine.session_lifecycle
+    rule: "AuthEngine cria sessão com auth_time e métodos, persiste via SessionStore, autoriza somente sessão ativa e revoga por status; erro de store nunca vira Permit."
+    test: engine_sign_in_authorize_step_up_and_revoke
+  - id: auth.engine.step_up
+    rule: "complete_step_up exige fator registrado com propósito StepUp e método igual, registra AmrEntry e só eleva assurance; challenge escolhe fator elegível em ordem determinística."
+    test: engine_sign_in_authorize_step_up_and_revoke
+  - id: auth.engine.policy_required
+    rule: "AuthEngineBuilder sem AuthzPolicy não compila; build só existe em PolicyConfigured."
+    test: ui_contract_fixtures
+  - id: auth.credential.epoch
+    rule: "Toda troca, reset ou remoção de credencial avança a época da sessão e invalida sessões antigas; revoke_subject invalida todas as sessões do sujeito e falha fechado se o store não suportar."
+    test: manual_trusted_reset_revokes_target_sessions_and_runs_all_resets
+  - id: auth.manual_verification.authorized
+    rule: "Reset manual exige TrustedAdministrator ativo em sessão do mesmo store, ManualTrustedVerification não expirada, alvo distinto do administrador e CredentialResetRegistry não vazio; todos os resets registrados são executados."
+    test: manual_verification_requires_distinct_admin_and_nonempty_reset_registry
+  - id: auth.provider.local_only
+    rule: "ProviderKind::Local aceita apenas métodos locais (senha, recovery code, TOTP, passkey); Password e RecoveryCode são sempre Aal1; TOTP/Passkey fortes podem Aal2 dentro do teto do provedor."
+    test: local_provider_is_explicit_and_restricted_to_local_methods
+  - id: auth.password.fail_closed
+    rule: "PasswordAuthenticator só emite identidade após verificar Argon2id; sujeito inexistente e senha errada são indistinguíveis e gastam KDF equivalente."
+    test: password_unknown_and_wrong_are_indistinguishable
 ---
 
 # Autenticação e identidade verificada
@@ -71,7 +121,10 @@ invariants:
 - Novo estado de sessão: `SemanticNode.status` existente; projeção nova exige projetor em `ProjectionKind::ALL`.
 - Novo meio de autenticação (ex.: certificado): exige ADR, invariante própria e atualização de `auth.no_crypto_owned`; adiado até o gatilho de `docs/design/03-provedores-e-meios.md`.
 - Integração com o router: seguir `docs/design/07-consumo-do-router.md`; o núcleo continua sem dependência de router, HTTP, cookie ou crypto, e o root/adaptador implementa `Authorizer::decide` e `ConfirmationLedger`.
-- View de login/OTP/passkey: usar `template-auy` 0.4.0 + `html-auy` 0.4.0 no root (`FieldState`, `Field::input`, `Autocomplete`, `InputMode`, `EnterKeyHint`, `Autocapitalize`, `Autocorrect`, `ShellData::status_id`); a view não abre sessão, não valida credencial, não decide MFA e não emite cookie/CSRF.
+- Operação de domínio nova: instrumentar com `auy_trace!`/`auy_trace_result!` sob `#[cfg(feature = "telemetry")]`, campos allowlist sem segredo; porta cara recebe `HardeningGate` e nega antes de consumir desafio/KDF (ver `ADR-auth-021`).
+- Novo fator/store/política: o caminho simples é `AuthEngine::builder(store).policy(policy).factor(factor).build()`; stores implementam `SessionStore` (`MemorySessionStore` é só `std`/processo-local); políticas puras podem usar `PolicyFn`. O controle agressivo continua pelas portas e tipos de baixo nível.
+- Ciclo de vida de credenciais: `AuthEngine::revoke_subject` invalida todas as sessões do sujeito; `CredentialReset` registra cada adaptador (`PasswordAuthenticator`, `TotpFactor`, `WebauthnFactor`, `RecoveryFactor`) em `CredentialResetRegistry`, e `ManualRecoveryEngine` só aceita `ManualTrustedVerification` criada pelo root após autorizar o administrador. Qualquer nova credencial precisa de `CredentialReset` e teste de época/revogação (ver `docs/usage/09-recuperacao-e-ciclo-de-vida.md`).
+- View de login/OTP/passkey: usar `template-auy` 0.5.0 + `html-auy` 0.4.0 no root (`FieldState`, `Field::input`, `Autocomplete`, `InputMode`, `EnterKeyHint`, `Autocapitalize`, `Autocorrect`, `ShellData::status_id`); a view não abre sessão, não valida credencial, não decide MFA e não emite cookie/CSRF.
 
 ## Não fazer
 - Não implementar OAuth, OIDC, JWT, JWKS, HTTP ou cookies criptográficos.
@@ -82,3 +135,4 @@ invariants:
 - Não implementar X.509, CMS, mTLS ou validação de certificado ICP-Brasil neste crate; certificado entra pelo gov.br até `ADR-auth-012` abrir o fluxo nativo.
 - Não tratar Gmail como provedor separado nem domínio de e-mail como identidade.
 - Não transformar `auth = public` do router em permissão de efeito nem aceitar `Authorization: Bearer` de header como autoridade; só o `Grant` selado após `Authorizer::decide` chega ao handler (ver `docs/design/07-consumo-do-router.md`).
+- Não usar `PolicyFn` ou `MemorySessionStore` como bypass de segurança: `AuthzPolicy` continua obrigatória e store em memória não é persistência de produção.

@@ -1,0 +1,12 @@
+error[E0423]: cannot initialize a tuple struct which contains private fields
+ --> tests/ui/ui.digest_length_required.rs:2:23
+  |
+2 |     let _ = auth_auy::Digest(Vec::new());
+  |                       ^^^^^^
+  |
+  = note: a struct named `auth_auy::Digest` exists in another namespace
+note: constructor is not visible here due to private fields
+ --> src/receipt_body.rs
+  |
+  | pub struct Digest(Vec<u8>);
+  |                   ^^^^^^^ private field

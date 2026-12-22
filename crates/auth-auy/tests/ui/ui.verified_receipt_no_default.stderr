@@ -1,0 +1,11 @@
+error[E0599]: no associated function or constant named `default` found for struct `VerifiedReceipt` in the current scope
+ --> tests/ui/ui.verified_receipt_no_default.rs:2:40
+  |
+2 |     let _ = auth_auy::VerifiedReceipt::default();
+  |                                        ^^^^^^^ associated function or constant not found in `VerifiedReceipt`
+  |
+note: if you're trying to build a new `VerifiedReceipt`, consider using `VerifiedReceipt::from_verifier` which returns `VerifiedReceipt`
+ --> src/receipt.rs
+  |
+  |     pub const fn from_verifier(receipt: SignedReceipt, receipt_id: ReceiptId) -> Self {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

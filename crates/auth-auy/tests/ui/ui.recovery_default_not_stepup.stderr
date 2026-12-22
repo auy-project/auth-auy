@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: assertion failed: auth_auy::FactorProfile::recovery_code_default().step_up_eligible()
+ --> tests/ui/ui.recovery_default_not_stepup.rs:1:15
+  |
+1 | const _: () = assert!(auth_auy::FactorProfile::recovery_code_default().step_up_eligible());
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed here

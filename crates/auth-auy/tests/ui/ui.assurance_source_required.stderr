@@ -1,0 +1,9 @@
+error[E0451]: fields `level` and `source` of struct `Assurance` are private
+ --> tests/ui/ui.assurance_source_required.rs:3:9
+  |
+2 |     let _ = auth_auy::Assurance {
+  |             ------------------- in this type
+3 |         level: auth_auy::AssuranceLevel::Aal1,
+  |         ^^^^^ private field
+4 |         source: auth_auy::AssuranceSource::Policy,
+  |         ^^^^^^ private field

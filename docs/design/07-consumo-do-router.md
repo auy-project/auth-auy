@@ -1,11 +1,16 @@
 # auth-auy — consumo e expectativas do router-auy
 
+> **Atualização (2026-12-22):** a ponte `AuthBridge`/`BridgeLedger` foi implementada no harness
+> (`publish = false`) e validada contra `router-auy 0.5.0`; o guia de uso está em
+> [`../usage/07-integracao-web-router-template.md`](../usage/07-integracao-web-router-template.md).
+> Este documento preserva a proposta de origem; em conflito, valem `MODULE.md`, rustdoc e testes.
+
 > **Estado:** proposta de integração. Não é contrato do `auth-auy`, não ativa gate e não autoriza
-> release; o crate `auth-auy` ainda não existe. O `router-auy` 0.4.0 é a superfície implementada de
+> release; o crate `auth-auy` ainda não existe. O `router-auy` 0.5.0 é a superfície implementada de
 > referência desta integração (ver [`../../../router-auy/MODULE.md`](../../../router-auy/MODULE.md),
 > [`USAGE.md`](../../../router-auy/USAGE.md) e
 > [`ADR 0018`](../../../router-auy/docs/adr/0018-autorizacao-assincrona-grant-e-cookies-de-auth.md)).
-> Para a view, `template-auy` 0.4.0 e `html-auy` 0.4.0 fornecem os primitivos de formulário,
+> Para a view, `template-auy` 0.5.0 e `html-auy` 0.4.0 fornecem os primitivos de formulário,
 > `FieldState` e live region descritos em [`06`](06-integracao-web-e-empacotamento.md) e em
 > [`template-auy/docs/usage/README.md`](../../../template-auy/docs/usage/README.md).
 > **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../MAIA-manifest/manifesto/`; em
@@ -33,7 +38,7 @@ Relações que precisam continuar verdadeiras:
   mandate). O root constrói o segundo a partir do primeiro, de sessão/identidade já verificadas e
   de dados confiáveis do servidor.
 
-Este documento fixa o que o root/adaptador deve consumir do `router-auy` 0.4.0 e o que o router
+Este documento fixa o que o root/adaptador deve consumir do `router-auy` 0.5.0 e o que o router
 espera em troca. A arquitetura genérica de navegador, cookies, sessão e headers continua em
 [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md).
 
@@ -41,7 +46,7 @@ espera em troca. A arquitetura genérica de navegador, cookies, sessão e header
 
 | Camada | Possui | Não possui |
 |---|---|---|
-| **`router-auy` 0.4.0** | Registry fechado, `RouteSpec`/macro, `AuthRequirement`, `Authorizer::decide`, `Authorization`/`AuthMechanism`, `Grant` selado, `Ctx::authorization*`, `CsrfConfig`, declaração de cookies, `OriginPolicy`/`Sec-Fetch-Site`, `EffectClass`/`ConfirmationLedger::decide_async`, `Redirect`/`link` tipados, headers e orçamento | OAuth/OIDC/JWT/JWKS, WebAuthn/TOTP, sessão, cofre, `AuthzPolicy`, regra de assurance, encryption de cookie, emissão de recibo, escolha de `returnTo` |
+| **`router-auy` 0.5.0** | Registry fechado, `RouteSpec`/macro, `AuthRequirement`, `Authorizer::decide`, `Authorization`/`AuthMechanism`, `Grant` selado, `Ctx::authorization*`, `CsrfConfig`, declaração de cookies, `OriginPolicy`/`Sec-Fetch-Site`, `EffectClass`/`ConfirmationLedger::decide_async`, `Redirect`/`link` tipados, headers e orçamento | OAuth/OIDC/JWT/JWKS, WebAuthn/TOTP, sessão, cofre, `AuthzPolicy`, regra de assurance, encryption de cookie, emissão de recibo, escolha de `returnTo` |
 | **Composition root/adaptador** | Implementar `Authorizer::decide` e `ConfirmationLedger`; resolver sessão/credencial; construir `AccessContext`/`AccessRequest`; chamar `AuthzPolicy`; traduzir `Decision`/`AuthError` para `Authorization`/`RouteError`; configurar o builder e emitir/limpar cookies conforme `06`; emitir recibo após confirmação | Regra de protocolo dentro do router, middleware global de autoridade, aceitar header/query como identidade, reimplementar criptografia no núcleo |
 | **`auth-auy` núcleo (proposta)** | `VerifiedIdentity`, `Assurance`, `AmrLedger`, `StepUpPolicy`, `AccessContext`, `Authority`, `AccessRequest`, `AuthzPolicy`, `Decision`, `TokenVault` como porta, erros e recibos opcionais | HTTP, cookies, framework, I/O, criptografia, store, política global de acesso |
 | **Adaptadores `auth-auy-*` (proposta)** | Validar OIDC/OAuth/JWS, WebAuthn/TOTP/recovery, store/cofre, colher sinais de risco, persistir e consumir desafio | Decidir autorização final, conceder `Grant`, escolher rota/destino |
@@ -164,9 +169,9 @@ Regras de borda:
   superfície os declarar; o adaptador não depende de `auth = public` para headers/CSRF. O logout
   limpa cookies e sessão no store e responde conforme `06`; nunca é `GET` mutável.
 
-### 2.5 Formulário HTML e live region (`template-auy` 0.4.0)
+### 2.5 Formulário HTML e live region (`template-auy` 0.5.0)
 
-O root monta login, OTP, step-up e status com `template-auy` 0.4.0 sobre `html-auy` 0.4.0; a view
+O root monta login, OTP, step-up e status com `template-auy` 0.5.0 sobre `html-auy` 0.4.0; a view
 não recebe `Request`, não abre sessão e não decide MFA. O contrato da view é HTML tipado:
 
 - `template_auy::prelude::*` reexporta `view!`, `Form`, `CsrfToken`, `CsrfField`, `Field`,
@@ -223,8 +228,8 @@ A receita concreta de login/OTP/passkey está em
 ## 4. Pontos abertos e limites honestos
 
 - Nada deste documento foi compilado, executado ou homologado no `auth-auy`; o crate e seus
-  adaptadores ainda não existem. O `router-auy` 0.4.0 tem os testes e a superfície descritos no
-  ADR 0018, e `template-auy` 0.4.0/`html-auy` 0.4.0 têm os testes de formulário/autenticação de
+  adaptadores ainda não existem. O `router-auy` 0.5.0 tem os testes e a superfície descritos no
+  ADR 0018, e `template-auy` 0.5.0/`html-auy` 0.4.0 têm os testes de formulário/autenticação de
   campo, mas a ponte concreta `auth-auy ↔ router-auy` e o preenchimento pelo adaptador continuam
   trabalho futuro. Evidência de navegador/AT real segue manual mesmo para os primitivos de view.
 - `AuthContext` do router entrega `operation`, `path` e headers, mas não parâmetros tipados nem
