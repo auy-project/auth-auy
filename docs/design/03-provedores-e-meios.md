@@ -31,7 +31,6 @@ medido.
 |---|---|---|---|---|---|
 | Google / Gmail | OIDC via `openidconnect` (code + PKCE S256) | `iss`, `aud`, `exp`/`nbf`, assinatura, `nonce`, `state`, `redirect_uri` exato; `iss` de resposta RFC 9207 quando suportado; `email_verified`; `hd` quando houver restrição de domínio | `ProviderKind::Google`, `VerifiedEmail`, `amr` | declarada por política | planejado |
 | Apple | OIDC/JWS ES256 por `kid` (code + PKCE S256; `form_post` quando aplicável) | `iss`, `aud`, `exp`, `nonce`, `state`, `redirect_uri` exato; `kid`; `client_secret` JWT curto do root; `iss` de resposta RFC 9207 quando suportado | `ProviderKind::Apple`, `VerifiedEmail` (pode ser relay), `amr` | declarada; a Apple não fornece `amr` utilizável | planejado |
-| gov.br | OIDC + PKCE S256 | `iss`, `aud`, `exp`/`nbf`, assinatura, `nonce`, `state`, `redirect_uri` exato; `iss` de resposta RFC 9207 quando suportado; selos/`amr` conforme o roteiro | `ProviderKind::GovBr`, `Assurance`, `amr` | mapeada dos selos, explicitamente | planejado |
 | GitHub | OAuth2 puro + `/user` (code + PKCE S256) | `state`, `redirect_uri` exato, PKCE S256; `/user` só revalida atributos | `ProviderKind::GitHub`, subject | declarada (OAuth-only) | planejado |
 | Discord | OIDC discovery + `iss` RFC 9207 | `iss`, `aud`, `exp`/`nbf`, assinatura, `nonce`, `state`, `redirect_uri` exato; `iss` de resposta RFC 9207 | `ProviderKind::Discord` | declarada | planejado |
 | Certificado digital ICP-Brasil | X.509/CMS/mTLS — nenhum no crate | cadeia, revogação, política OID, validade | não existe hoje | não se aplica | **adiado** (§4) |
@@ -43,7 +42,9 @@ Notas:
   é adaptador do mundo, não identidade, e não entra neste contrato.
 - **Apple** entrega e-mail de relay e não entrega `amr` utilizável; assurance é declarada, nunca
   inferida da presença do token.
-- **gov.br** é a via pela qual usuários de certificado digital já entram hoje.
+- **Certificado digital ICP-Brasil** não é provedor OIDC/OAuth e está fora do contrato até ADR
+  própria; requisitos completos em
+  [`08-certificado-digital-icp-e-disponibilidade.md`](08-certificado-digital-icp-e-disponibilidade.md).
 - **FedCM** é adaptador opcional/futuro para provedores compatíveis: media o fluxo no navegador,
   reduz dependência de third-party cookies e deve continuar sendo `ProviderKind` + configuração,
   sem protocolo no crate. Só entra com ADR, feature e teste de fallback.
@@ -58,7 +59,7 @@ Notas:
 | # | Requisito | Onde cai |
 |---|---|---|
 | R1 | "Gmail" mapeia para Google; domínio de e-mail não é identidade. | `ProviderKind` fechado; política |
-| R2 | `VerifiedEmail` só existe com `email_verified` do provedor; relay da Apple continua e-mail, não identidade; gov.br pode não fornecer e-mail. | invariante `auth.email.verified` |
+| R2 | `VerifiedEmail` só existe com `email_verified` do provedor; relay da Apple continua e-mail, não identidade. | invariante `auth.email.verified` |
 | R3 | `Assurance` é declarada por provedor; `acr`/`amr` upstream são contexto de auditoria, nunca autorização; `amr` desconhecido não eleva assurance. | invariante `auth.assurance.declared` |
 | R4 | `AuthenticationMethod` é enum fechado; valor upstream desconhecido vira variante explícita de menor confiança, nunca "alta". | `assurance.rs` + golden |
 | R5 | Subject é pseudônimo interno; subject/CPF/e-mail do provedor não aparecem em golden, `ctx` ou log. | invariante `auth.subject.pseudonymous` |
@@ -73,38 +74,32 @@ Notas:
 | R14 | Discovery/JWKS/token endpoints fixados pela configuração do provedor, HTTPS, sem URL do request; proteção SSRF/DNS rebinding, timeout e limite de resposta; `client_secret`/chave privada no root, rotação e `client_secret` Apple curto. | adaptador/root; `login.discovery_pinned`, `login.ssrf_rejected` |
 | R15 | Código/token nunca em query de log, analytics ou Referer; callback com `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e sem terceiros; cookies/CSRF/logout seguem [`06`](06-integracao-web-e-empacotamento.md). | adaptador/root; `login.no_code_in_log_or_referrer` |
 
-## 4. Certificado digital: decisão de adiar
+## 4. Certificado digital: decisão atual
 
-**O que é.** Autenticação por certificado ICP-Brasil (e-CPF/e-CNPJ, A1 em arquivo ou A3 em token) não
-é OAuth: é cadeia X.509 até raízes ICP-Brasil, política OID, validade, revogação (CRL/OCSP),
-mapeamento do CPF e posse da chave privada. Pode chegar por mTLS (terminado no servidor ou em proxy)
-ou por desafio assinado (PKCS#7/CMS).
+O provedor OIDC público anterior foi removido do contrato e do harness de referência. Autenticação
+por certificado digital ICP-Brasil (e-CPF/e-CNPJ, A1 em arquivo ou A3 em token) **não está
+integrada**: não há `ProviderKind`, método, fluxo mTLS, validação de cadeia, revogação ou
+adaptador de certificado no workspace.
 
-**Por que adiar:**
+**Por que não implementar diretamente no núcleo:**
 
-1. **O gov.br já autentica quem tem certificado.** Integrar gov.br entrega o resultado sem o crate
-   possuir X.509.
-2. **O custo real não é criptografia, é política:** raízes e sua atualização, revogação com dono
-   (`hard-fail` para assurance alto), fronteira do proxy (header de certificado só é confiável se o
-   terminador o define e remove da entrada do cliente), UX de token A3, suporte de celular e
-   leitor de tela, CPF como PII.
-3. **Não há consumidor concreto.** A tese manda não abrir frente sem caso real e população afetada.
-4. **Autenticar não é assinar.** Certificado de login não vira assinatura jurídica de documento.
+1. Certificado não é OAuth/OIDC: exige cadeia X.509, política OID, validade, revogação
+   (CRL/OCSP), prova de posse e mapeamento de identidade/assurance.
+2. O custo real inclui raízes e sua atualização, revogação com dono e falha fechada, fronteira do
+   proxy (header de certificado só é confiável se o terminador o define e remove da entrada do
+   cliente), UX de token A3, suporte de celular/leitor de tela, disponibilidade e CPF/CNPJ como
+   PII.
+3. Autenticar não é assinar: certificado de login não vira assinatura jurídica de documento.
 
-**Gatilho de reabertura (todos necessários):**
+Antes de reabrir, são necessários: consumidor real; dono humano de PKI/revogação; ADR substituindo
+`ADR-auth-012` e ajustando `ADR-auth-003`; contrato puro no núcleo; adaptador opcional separado;
+bundle de confiança/revogação; matriz de falha fechada; e homologação manual. O inventário
+completo de lacunas, requisitos de certificado e disponibilidade está em
+[`08-certificado-digital-icp-e-disponibilidade.md`](08-certificado-digital-icp-e-disponibilidade.md).
 
-- consumidor concreto que exige certificado **fora** do gov.br, ou gov.br não expõe o selo/assurance
-  necessário;
-- dono humano de PKI e revogação nomeado;
-- `ADR-auth-012` anexada ao diff, cobrindo: raízes de confiança e atualização, política CRL/OCSP e
-  falha fechada, fronteira do proxy (`X-Client-Cert`/equivalente removido da entrada), mapeamento
-  certificado → subject pseudônimo, CPF fora do contrato, resposta à pergunta de exclusão, fixtures
-  (expirado, revogado, cadeia errada, OID divergente);
-- atualização de `auth.no_crypto_owned` para nomear o adaptador X.509.
-
-**Nunca fazer, mesmo depois:** parsear X.509/CMS no crate; confiar em header de proxy sem garantia de
-que ele foi definido e limpo pelo terminador; tratar certificado como único meio; registrar CPF na
-dica de erro.
+**Nunca fazer, mesmo depois:** parsear X.509/CMS no crate do núcleo; confiar em header de proxy sem
+garantia de que foi definido e limpo pelo terminador; tratar certificado como único meio; registrar
+CPF/CNPJ, serial ou subject bruto na dica de erro, em golden ou em log.
 
 ## 5. Prova
 
@@ -115,7 +110,7 @@ dica de erro.
 | Assurance explícita | teste `assurance.explicit_per_provider` | mesmo `amr` vazio não produz assurance alta |
 | `amr` fechado | compilar enum sem variante aberta | valor upstream desconhecido não eleva nível |
 | Provedor é configuração | teste `provider.config_only` | `cargo tree -p auth-auy` não inclui protocolo de provedor |
-| Certificado adiado | ausência no contrato + link a este documento | nenhum tipo X.509/CMS no crate |
+| Certificado fora do contrato | ausência de tipo X.509/CMS/TLS no contrato + lacunas em `08-certificado-digital-icp-e-disponibilidade.md` | nenhum tipo de certificado no crate; requisitos e pendências documentados |
 | Redirect/returnTo exatos | testes `login.redirect_uri_exact`, `login.return_to_allowlist` | URI fora da allowlist, `javascript:`/`data:`/origem opaca ou `//host` falham; sem open redirect |
 | PKCE/state/nonce | testes `login.pkce_required`, `login.replay_is_rejected`, `login.state_binding` | código sem PKCE, callback reutilizado ou state de outra sessão falha |
 | JWT/OIDC | testes `login.issue_validation`, `login.alg_allowlist`, `login.response_iss_bound` | `iss`/`aud`/`azp`/`alg`/`none`/`exp`/`nbf` inválidos falham; mix-up rejeitado |
@@ -125,10 +120,9 @@ dica de erro.
 
 ## 6. Limites honestos
 
-- Nenhum provedor foi integrado ou homologado; o comportamento real de Google, Apple, Discord,
-  GitHub e gov.br depende dos documentos oficiais e de teste com navegador e provedor.
-- A equivalência entre selos gov.br e `Assurance` exige decisão humana de privacidade/jurídica; o
-  enum local não prova essa equivalência.
+- Nenhum provedor foi integrado ou homologado; o comportamento real de Google, Apple, Discord e
+  GitHub depende dos documentos oficiais e de teste com navegador e provedor.
 - O certificado digital não está integrado. A decisão de adiar reduz escopo; não prova segurança de
-  um fluxo de certificado que não existe.
+  um fluxo de certificado que não existe; requisitos pendentes em
+  [`08-certificado-digital-icp-e-disponibilidade.md`](08-certificado-digital-icp-e-disponibilidade.md).
 - `Assurance` declarada não prova a força real da autenticação feita pelo provedor.

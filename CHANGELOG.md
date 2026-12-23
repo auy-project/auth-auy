@@ -2,9 +2,15 @@
 
 Todas as mudanças notáveis do `auth-auy` e dos crates do workspace, na linguagem de quem usa, na
 ordem SemVer. A política está em `project-guidelines/docs/11-publicacao-semver.md`.
-A versão candidata é `0.1.0`; nada foi publicado no crates.io ainda.
+A versão `0.1.0` é a primeira publicação no crates.io.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-23
+
+### Limites desta release
+
+- Evidência humana/externa (navegadores e tecnologia assistiva, dispositivos WebAuthn/passkeys,
+  provedores OIDC/OAuth reais, LGPD/DPO, KMS/HSM e carga/DDoS) permanece `pending`; esta é uma
+  candidata de biblioteca/laboratório, sem declaração de conformidade ou produção.
 
 ### Adicionado
 
@@ -66,20 +72,43 @@ A versão candidata é `0.1.0`; nada foi publicado no crates.io ainda.
   `delete_passkeys`); recovery guarda verifier (`save_verifier`/`delete_verifier`,
   `RecoveryHasher::issue_code`, `install_verifier`, `begin_for_subject`,
   `verify_for_subject`). Todos implementam `CredentialReset`.
-- Guia [`docs/usage/09`](docs/usage/09-recuperacao-e-ciclo-de-vida.md) e
-  [`ADR-auth-027`](docs/adr/0027-ciclo-de-vida-credenciais-e-recuperacao-confiavel.md).
+- Guia [`docs/usage/09`](https://github.com/auy-project/auth-auy/blob/main/docs/usage/09-recuperacao-e-ciclo-de-vida.md) e
+  [`ADR-auth-027`](https://github.com/auy-project/auth-auy/blob/main/docs/adr/0027-ciclo-de-vida-credenciais-e-recuperacao-confiavel.md).
 - Fixtures `trybuild` compile-fail/pass (`tests/ui`, `tests/ui-pass`) para opacidade, ausência de
   `Default`/campos públicos, política explícita e redação; catálogo real em
-  `docs/implementation/10-provas-adversariais-e-remocao.md`.
+  `docs/design/20-provas-adversariais-e-remocao.md`.
 - Gate local `tools/verify.sh` (`--strict`), scripts de links/manifesto/lints/tamanho, CI e
   documentação de implementação/aceite.
 - Wiki operacional em `docs/usage/` (visão/instalação, engine/sessão, login/provedores, MFA/QR,
   hardening/KDF/telemetria, risco/autoridade, recibos, integração web e operação/diagnóstico), com
   `USAGE.md` como entrada curta e links verificados pelo gate de links.
+- RBAC e adaptador HTTP: crates publicáveis `auth-auy-rbac` (`Permission`, `RoleId`,
+  `Role`, `Grants`/builder por escopo global/tenant, `GrantSource`, `RbacPolicy`,
+  `MemoryGrantStore` sob `std`) e `auth-auy-router` (`AccessTable`/`RouteAccess`/
+  `ScopeRule`, `HttpAuthorizer` implementando `Authorizer::decide`, `SessionRuntime`,
+  `PolicyLoader`/`RbacPolicyLoader`, `TenantResolver`, cookies `__Host-` com headers
+  seguros, `bind_app` e erros fechados). `auth-auy-rbac` é `no_std + alloc` com `std`
+  opcional; `auth-auy-router` é `std`; ambos têm instrumentação `telemetry` opt-in e
+  falham fechado em sessão, assurance, tenant ou
+  policy ausentes; fora do lote permanecem login/logout/CSRF completos, API bearer, OIDC e
+  stores persistentes. Ver [`docs/usage/10`](https://github.com/auy-project/auth-auy/blob/main/docs/usage/10-rbac-e-adaptador-router.md) e
+  [`ADR-auth-028`](https://github.com/auy-project/auth-auy/blob/main/docs/adr/0028-rbac-e-adaptador-router.md).
+- Teste OIDC de referência para Apple (Aal2, e-mail de relay verificado) em
+  `harness/auth-web/tests/providers_matrix.rs`, com fixture determinística.
+- Testes integrados com adaptadores reais em `harness/auth-web/tests/local_flows.rs`: login local
+  por senha + step-up TOTP com replay rejeitado, login por recovery code single-use, reset por
+  token invalidando sessões e recuperação manual confiável compondo `PasswordAuthenticator`,
+  `PasswordResetService`, `TotpFactor`, `WebauthnFactor` e `RecoveryFactor` no
+  `CredentialResetRegistry`.
 
 ### Alterado
 
-- **Breaking (workspace 0.1.0 ainda não publicado):** `SessionStore` passou a exigir
+- **Breaking (0.1.0):** o provedor OIDC público anterior foi
+  removido de `ProviderKind` (`ALL` passou de 7 para 6), junto com sua política, teste de
+  referência e documentação; não há provedor público substituto. Requisitos pendentes de
+  certificado digital e disponibilidade em
+  `docs/design/08-certificado-digital-icp-e-disponibilidade.md`.
+- **Breaking (0.1.0):** `SessionStore` passou a exigir
   `credential_epoch` e `invalidate_subject`; implementações customizadas precisam dos dois
   métodos. `SessionView` ganhou a época e `AuthEngine` rejeita sessão de época anterior à atual.
 - `ProviderKind::Local` passou a ser explícito para métodos locais (`Password`/`RecoveryCode`
@@ -110,6 +139,10 @@ A versão candidata é `0.1.0`; nada foi publicado no crates.io ainda.
   `verify_pkce`. `StepUpAction::Challenge` preserva `ChallengeOffer::presentation()` (incluindo o
   JSON WebAuthn do fator) sem criar segunda cerimônia; `Action`/recovery explícito e guias foram
   alinhados às ADR-auth-024, 025 e 026.
+- Guias de uso, referência para agentes e documentação de decisões foram alinhados ao RBAC/router:
+  instalação e features de `auth-auy-rbac`/`auth-auy-router`, índice de ADRs, plano executado em
+  `docs/design/` e aceite em `docs/ops/`; `llms.txt`/`llms-full.txt` agora são gerados em inglês
+  por `python3 tools/gen_llms.py`.
 
 ### Corrigido
 

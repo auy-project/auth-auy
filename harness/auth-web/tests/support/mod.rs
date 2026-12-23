@@ -9,6 +9,7 @@
     clippy::arithmetic_side_effects,
     clippy::indexing_slicing,
     clippy::missing_panics_doc,
+    clippy::missing_errors_doc,
     clippy::missing_const_for_fn,
     clippy::significant_drop_tightening,
     clippy::struct_excessive_bools,
@@ -32,6 +33,8 @@ use openidconnect::{
     StandardClaims, SubjectIdentifier,
 };
 use serde_json::{Value, json};
+
+pub mod adapters;
 
 pub const NOW: u64 = 1_700_000_000;
 pub const ISSUER: &str = "https://id.example.com";

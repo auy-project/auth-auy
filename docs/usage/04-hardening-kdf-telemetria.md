@@ -113,6 +113,6 @@ cargo test -p auth-auy-harness --test allocations --all-features --locked
 - O que continua `manual pendente`: calibração Argon2id por host de produção, p99 de latência sob
   concorrência real, limite/backpressure na borda, DDoS volumétrico, e cabeçalhos/cookies/LCP/INP/
   CLS em página real de login (ver [`08`](08-operacao-diagnostico-producao.md) e
-  [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md)).
+  [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md)).
 
 [← Anterior: MFA e step-up](03-mfa-assurance-step-up.md) · [Índice](README.md) · [Próximo →](05-risco-autorizacao-delegacao.md)

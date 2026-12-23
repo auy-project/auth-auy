@@ -1,0 +1,36 @@
+[package]
+name = "auth-auy-router"
+description = "Adaptador de autorização e cookies de sessão entre auth-auy e router-auy."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+include = ["/src", "/README.md", "/LICENSE-*", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = []
+telemetry = ["dep:commons-auy"]
+
+[dependencies]
+auth-auy = { workspace = true, features = ["std"] }
+auth-auy-rbac = { workspace = true }
+router-auy = { workspace = true }
+http = { workspace = true }
+commons-auy = { workspace = true, optional = true }
+
+[dev-dependencies]
+auth-auy-rbac = { workspace = true, features = ["std"] }
+router-auy = { workspace = true, features = ["axum-adapter"] }
+serde = { workspace = true }
+
+[lints]
+workspace = true

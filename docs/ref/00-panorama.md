@@ -83,7 +83,7 @@ fronteira e dão forma aos tipos que faltam.
   em runtime continuam `[INFERENCE]` até teste.
 - As amostras de JOSE/WebAuthn/OAuth2 vêm majoritariamente de bibliotecas de cliente. Servidor de
   autorização real (keycloak, kratos) foi lido em profundidade menor.
-- gov.br, UCP/AP2, mandates e delegação de agente não foram encontrados como implementação nessas
+- Serviços públicos de identidade, UCP/AP2, mandates e delegação de agente não foram encontrados como implementação nessas
   referências; o desenho de IA do `auth-auy` segue sem implementação de referência.
 - Provedor e navegador reais (SameSite, ITP, rotação de `kid` da Apple) exigem homologação, não
   apenas leitura.

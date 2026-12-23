@@ -6,6 +6,8 @@ members = [
     "crates/auth-auy-webauthn",
     "crates/auth-auy-recovery",
     "crates/auth-auy-password",
+    "crates/auth-auy-rbac",
+    "crates/auth-auy-router",
     "crates/auth-auy-adapters",
     "harness/auth-web",
 ]
@@ -30,6 +32,7 @@ auth-auy-totp = { version = "0.1.0", path = "crates/auth-auy-totp" }
 auth-auy-webauthn = { version = "0.1.0", path = "crates/auth-auy-webauthn" }
 auth-auy-recovery = { version = "0.1.0", path = "crates/auth-auy-recovery" }
 auth-auy-password = { version = "0.1.0", path = "crates/auth-auy-password" }
+auth-auy-rbac = { version = "0.1.0", path = "crates/auth-auy-rbac" }
 auth-auy-adapters = { version = "0.1.0", path = "crates/auth-auy-adapters" }
 commons-auy = "0.1.1"
 router-auy = { version = "0.5.0", path = "../router-auy/crates/router-auy" }

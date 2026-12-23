@@ -3,7 +3,7 @@
 > **Atualização (2026-12-22):** o desenho foi implementado no workspace `0.1.0` e verificado
 > localmente por `./tools/verify.sh --strict`; a publicação e o aceite manual/externo continuam
 > pendentes. Este documento preserva o estado de origem como registro histórico; estado atual em
-> [`../implementation/README.md`](../implementation/README.md), [`../usage/README.md`](../usage/README.md)
+> [`../design/09-plano-executado.md`](../design/09-plano-executado.md), [`../usage/README.md`](../usage/README.md)
 > e [`../../MODULE.md`](../../MODULE.md).
 
 **Status: rascunho, não é contrato nem medição.** O nome AIOA foi aposentado; onde houver histórico ou
@@ -34,7 +34,7 @@ não emite cookies/CSRF; o root/adaptador faz a ponte.
 ## 2. Escopo: duas frentes
 
 1. **Autenticação e identidade verificada.** Provedores são política e configuração no adaptador
-   (Google/Gmail, Apple, GitHub OAuth-only, Discord, gov.br); o núcleo possui `VerifiedIdentity`,
+   (Google/Gmail, Apple, GitHub OAuth-only, Discord); o núcleo possui `VerifiedIdentity`,
    `Assurance`, `AuthenticationMethod`, `AmrLedger`, `StepUpPolicy`, `SecondFactor` como porta,
    `RiskAssessment` que só eleva exigência, `AccessContext`/`AccessRequest`, `AuthzPolicy` por
    requisição, `Decision` fechada, `TokenVault` como porta e estados semânticos da sessão.
@@ -88,7 +88,7 @@ composition root ou ao destino; a divisão está em [`06`](06-integracao-web-e-e
 
 Nenhum item deste documento foi compilado, executado, medido ou homologado. A correção de bibliotecas
 upstream, o comportamento real de navegadores/provedores (cookies, `SameSite`, `kid` da Apple),
-a equivalência de `Assurance` com selos gov.br/NIST/eIDAS, LGPD/CPF e certificado ICP-Brasil exigem
+a equivalência de `Assurance` com selos declarados/NIST/eIDAS, LGPD/CPF e certificado ICP-Brasil exigem
 decisão humana e validação externa. Sem medição, não há alegação de desempenho nem de segurança.
 
 **Próximo comando:** `cargo run -p auy -- ctx module=auth --brief` (deve falhar enquanto o crate e

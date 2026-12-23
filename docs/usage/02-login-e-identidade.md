@@ -44,7 +44,7 @@ let mut flow = AuthFlow::start(
 
 - `AuthState`/`AuthNonce` aceitam 16..=256 bytes ASCII seguros; `PkceVerifier` aceita 43..=128
   (RFC 7636). `as_str()` é o único acesso bruto, para montar URL/cookie no adaptador.
-- `AuthFlow::start` é a entrada **OIDC** (`ProviderKind::Google`, `Apple`, `GovBr`): exige
+- `AuthFlow::start` é a entrada **OIDC** (`ProviderKind::Google`, `Apple`): exige
   `AuthNonce`, rejeita provedor fora de `FlowCapability::Oidc`, `ProviderKind::Unknown` e
   expiração zero. Para `GitHub`/`Discord` (`OAuthOnly`), use
   `AuthFlow::start_oauth_only(provider, state, pkce_verifier, expires_at)?`: o fluxo não tem
@@ -123,7 +123,6 @@ handles. Não há atalho para pular `state`/PKCE; `nonce` é obrigatório apenas
 | `Apple` | OIDC | sim | sim | não | `Aal2` | sim | sim |
 | `GitHub` | OAuth-only | não | sim | não | `Aal1` | não | sim |
 | `Discord` | OAuth-only | não | sim | não | `Aal1` | não | sim |
-| `GovBr` | OIDC | sim | não | sim | `Aal3` | sim | sim |
 | `Unknown` | desconhecido | não | não | não | `Aal1` | sim | sim |
 
 `ProviderPolicy` expõe ainda `max_assurance`, `requires_nonce`, `requires_pkce`,
@@ -132,7 +131,9 @@ handles. Não há atalho para pular `state`/PKCE; `nonce` é obrigatório apenas
 - `ProviderKind::Unknown` falha fechado em `AuthFlow::start` e `AuthFlow::start_oauth_only` e
   não cria `VerifiedIdentity`.
 - Apple: e-mail relay é apenas endereço; não é identidade nem `amr`.
-- gov.br: selos/assurance declarados; o adaptador real ainda exige homologação manual.
+- Certificado digital ICP-Brasil não está integrado: não há `ProviderKind`, fluxo mTLS ou
+  validação X.509; requisitos pendentes em
+  [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md).
 - O adaptador deve fixar issuer, endpoints, `redirect_uri`, JWKS/chaves, allowlist de algoritmos
   (sem `none`) e clock skew; nunca descobrir endpoint a partir do request.
 
@@ -187,9 +188,11 @@ executável, não de pacote publicado:
   fixo e devolve `VerifiedIdentity` com `Aal1`; o `access_token` não sai da função.
 - `validate_pinned_discovery` confere que um discovery pré-carregado coincide exatamente com os
   endpoints já configurados; não há descoberta dinâmica por request.
-- O que é manual pendente: executar os fluxos reais de Google, Apple, GitHub, Discord e gov.br em
+- O que é manual pendente: executar os fluxos reais de Google, Apple, GitHub e Discord em
   conta de teste/sandbox, com `form_post`, relay Apple, rotação de chaves e cookies bloqueados.
-  Veja [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md).
+  Certificado ICP-Brasil permanece fora do contrato e com lacunas em
+  [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md).
+  Veja [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 ## Erros e não fazer
 

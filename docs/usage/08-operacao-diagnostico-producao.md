@@ -4,7 +4,7 @@
 
 **Status: operacional local; produção `manual pendente`.** O workspace candidato `0.1.0` tem gate
 local verde e ainda **não foi publicado**; itens humanos/externos estão em
-[`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md).
+[`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 Este guia não autoriza release nem declara “pronto para produção”.
 
 ## Checklist de produção
@@ -38,7 +38,7 @@ Este guia não autoriza release nem declara “pronto para produção”.
       foco/alvos, `prefers-reduced-motion`/`forced-colors`; acessibilidade manual executada.
 - [ ] Borda: rate limit/DDoS volumétrico, limites de corpo/timeout, logs de auditoria sem PII,
       alertas de falha de store/KDF/outbox; plano de rotação de chaves e tratamento de falhas graves.
-- [ ] Evidência manual de navegadores, AT, WebAuthn/TOTP/recovery reais, Google/Apple/gov.br/
+- [ ] Evidência manual de navegadores, AT, WebAuthn/TOTP/recovery reais, Google/Apple/
       GitHub/Discord, LGPD/DPO, KMS/PQC e desempenho em campo; Sonar/CI/SBOM conforme política.
 - [ ] Gate local 2× verde no commit fixado; `cargo package --list` sem `_ref/`/`target/`; decisão
       humana de publicação registrada antes de tag/publicação.
@@ -110,12 +110,13 @@ cargo test -p auth-auy-harness --test allocations --all-features --locked
   (incluindo executor bloqueante); resultados/ambiente em [`../evidence/`](../evidence/). O teste
   de alocação mede um fixture CBOR de 512 bytes; não generalize para todo caminho.
 - Sem prova local, não use “production-ready”/“seguro”/“rápido” como fato; descreva o medido e o
-  `manual pendente` (ver [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md)).
+  `manual pendente` (ver [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md)).
 
 ## Limites conhecidos e próximos passos
 
-- Certificado digital nativo ICP-Brasil está adiado (`ADR-auth-012`); gov.br é o caminho coberto
-  hoje, ainda com homologação real pendente.
+- Certificado digital ICP-Brasil não está integrado (`ADR-auth-012`); o provedor público anterior
+  foi removido e os requisitos de certificado/disponibilidade estão em
+  [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md).
 - BLAKE3 não é FIPS/RFC finalizada; use SHA-256 quando compliance exigir. PQC/ML-DSA/SLH-DSA não
   existe nesta versão; `SignatureSuiteId` só tem Ed25519.
 - O adaptador de recibos não entrega codec de leitura do envelope assinado; o root define o

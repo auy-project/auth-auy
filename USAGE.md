@@ -1,13 +1,14 @@
 # auth-auy — guia de uso
 
 `auth-auy` separa **contrato puro** (`auth-auy`) de **adaptadores opcionais** (recibos, TOTP,
-WebAuthn, recovery, senha) e do **composition root** (sua aplicação). O núcleo é `no_std + alloc`, sem
-I/O, relógio global, RNG, HTTP ou criptografia; você injeta tempo e portas.
+WebAuthn, recovery, senha, RBAC e adaptador HTTP) e do **composition root** (sua aplicação). O
+núcleo é `no_std + alloc`, sem I/O, relógio global, RNG, HTTP ou criptografia; você injeta tempo e
+portas.
 
 **Estado:** workspace candidato `0.1.0`, implementado e verificado localmente, ainda **não
 publicado**. O que depende de navegador, leitor de tela, provedores ou dispositivos reais continua
 `manual pendente` em
-[`docs/implementation/11-aceite-release-e-manual.md`](docs/implementation/11-aceite-release-e-manual.md).
+[`docs/ops/aceite-release-e-manual.md`](docs/ops/aceite-release-e-manual.md).
 
 O guia completo por tarefa, com APIs, limites e provas de cada frente, está em
 [`docs/usage/README.md`](docs/usage/README.md). Este arquivo é a entrada curta; em conflito,
@@ -20,6 +21,9 @@ vencem [`MODULE.md`](MODULE.md), o rustdoc e os testes verdes.
 auth-auy = "0.1.0"
 # opcional: senha local (ou use a fachada com mfa-password)
 auth-auy-password = "0.1.0"
+# opcional: RBAC explícito e autorização HTTP tipada
+auth-auy-rbac = "0.1.0"
+auth-auy-router = "0.1.0"
 # opcional: uma fachada com features explícitas
 auth-auy-adapters = { version = "0.1.0", features = ["mfa-totp-qr", "mfa-password", "action-receipts"] }
 ```
@@ -32,6 +36,8 @@ auth-auy-adapters = { version = "0.1.0", features = ["mfa-totp-qr", "mfa-passwor
 | `auth-auy-totp` `qr` | `otpauth://` + SVG estilizado com logo/borda; liga `std` e `totp-rs/otpauth` | desligado |
 | `auth-auy-webauthn` `std` / `conditional-ui` | Conditional UI no WebAuthn (`std` implica `conditional-ui`) | desligado |
 | `auth-auy-password` `std` | Argon2id/getrandom com `std`; login local `ProviderKind::Local`, troca e reset token | desligado |
+| `auth-auy-rbac` `std` | `MemoryGrantStore` e `std` no núcleo; papéis/grants em memória para o adaptador | desligado |
+| `auth-auy-router` `telemetry` | spans/eventos DEBUG via `commons-auy`; o adaptador HTTP já exige `auth-auy/std` | desligado |
 | `auth-auy-adapters` | `std`, `conditional-ui`, `mfa-totp`, `mfa-totp-qr`, `mfa-webauthn`, `mfa-recovery-codes`, `mfa-password`, `action-receipts`, `action-receipts-blake3`, `telemetry` | desligado |
 
 O harness `auth-auy-harness` é `publish = false` e usa `openidconnect`/`oauth2` apenas como
@@ -118,6 +124,7 @@ engine.revoke(&session_id).await?;
 | Router 0.5.0, template 0.5.0, html 0.4.0, cookies, CSRF e UI | [`docs/usage/07`](docs/usage/07-integracao-web-router-template.md) |
 | Erros, diagnóstico, desempenho e checklist de produção | [`docs/usage/08`](docs/usage/08-operacao-diagnostico-producao.md) |
 | Recuperação: senha/reset, rotação/remoção de fatores, época e reset manual confiado | [`docs/usage/09`](docs/usage/09-recuperacao-e-ciclo-de-vida.md) |
+| RBAC explícito e adaptador `auth-auy-router` | [`docs/usage/10`](docs/usage/10-rbac-e-adaptador-router.md) |
 
 ## Regras que não mudam
 
@@ -139,8 +146,9 @@ engine.revoke(&session_id).await?;
 - Web: o root faz a ponte `Authorizer::decide`/`ConfirmationLedger`; cookies `__Host-`, CSRF,
   origem, cache `no-store` em auth, CSP com nonce, UI acessível e `returnTo` allowlist são
   obrigatórios. Ver [`docs/usage/07`](docs/usage/07-integracao-web-router-template.md).
-- Certificado digital nativo ICP-Brasil segue adiado (`ADR-auth-012`); o caminho coberto é
-  gov.br, ainda com homologação real pendente.
+- Certificado digital ICP-Brasil não está integrado (`ADR-auth-012`); o provedor público anterior
+  foi removido e os requisitos de certificado e disponibilidade estão em
+  [`docs/design/08`](docs/design/08-certificado-digital-icp-e-disponibilidade.md).
 
 ## Verificação e limites
 

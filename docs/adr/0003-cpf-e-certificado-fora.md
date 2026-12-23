@@ -5,9 +5,10 @@
 ## Decisão
 
 CPF, documento, certificado X.509/CMS/mTLS e validação ICP-Brasil não existem em `auth-auy`.
-gov.br é provedor de identidade via OIDC/OAuth conforme política e mapeia selos/`amr` sem CPF no
-contrato. Certificado digital nativo permanece adiado pelo gatilho de `docs/design/03` §4; a
-abertura futura exige ADR própria, invariante e teste de PRNG/cripto.
+Não há provedor público de identidade baseado em selos no contrato; o provedor OIDC público
+anterior foi removido. Certificado digital permanece fora do contrato e adiado por
+`docs/design/03` §4 e [`docs/design/08`](../design/08-certificado-digital-icp-e-disponibilidade.md);
+a abertura futura exige ADR própria, invariante e teste de PRNG/cripto.
 
 ## Consequências
 

@@ -49,6 +49,7 @@ run "test/all-features" cargo test --workspace --all-features --locked
 run "test/no-default-features" cargo test --workspace --no-default-features --locked
 run "doc" env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 run "links" python3 tools/check_links.py
+run "llms" python3 tools/gen_llms.py --check
 run "manifest" python3 tools/check_manifest.py
 run "lints" python3 tools/check_lints.py
 run "file-length" tools/check-file-length.sh .
@@ -82,7 +83,7 @@ for external in \
 done
 
 # Cada crate publicado precisa empacotar sem derivados/_ref/harness.
-for crate in auth-auy auth-auy-receipts auth-auy-totp auth-auy-webauthn auth-auy-recovery auth-auy-password auth-auy-adapters; do
+for crate in auth-auy auth-auy-receipts auth-auy-totp auth-auy-webauthn auth-auy-recovery auth-auy-password auth-auy-rbac auth-auy-router auth-auy-adapters; do
   run "package-list/$crate" cargo package -p "$crate" --list --allow-dirty
 done
 

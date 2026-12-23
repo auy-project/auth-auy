@@ -19,6 +19,7 @@ verdes. O resumo de entrada é [`USAGE.md`](../../USAGE.md).
 | Router 0.5.0, template 0.5.0, html 0.4.0, cookies, CSRF e UI acessível | [`07 — Integração web`](07-integracao-web-router-template.md) | `cargo test -p auth-auy-harness`; navegador/AT `manual pendente` |
 | Operação, erros, diagnóstico, desempenho e checklist de produção | [`08 — Operação e produção`](08-operacao-diagnostico-producao.md) | `./tools/verify.sh --strict`; evidência manual `pending` |
 | Recuperação: senha/reset, rotação/remoção de fatores, época e reset manual confiado | [`09 — Recuperação e ciclo de vida`](09-recuperacao-e-ciclo-de-vida.md) | `cargo test -p auth-auy --test lifecycle`; `cargo test -p auth-auy-password` |
+| RBAC explícito (`Permission`/papéis/tenant) e adaptador `auth-auy-router` | [`10 — RBAC e adaptador router`](10-rbac-e-adaptador-router.md) | `cargo test -p auth-auy-rbac --all-features`; `cargo test -p auth-auy-router --all-features` |
 
 ## Ordem recomendada
 
@@ -28,18 +29,20 @@ verdes. O resumo de entrada é [`USAGE.md`](../../USAGE.md).
 4. Adicione MFA/step-up em [`03`](03-mfa-assurance-step-up.md) e admissão/KDF em
    [`04`](04-hardening-kdf-telemetria.md).
 5. Aplique risco e autoridade em [`05`](05-risco-autorizacao-delegacao.md).
-6. Emita recibos em [`06`](06-recibos-de-acao.md) e feche a borda web em [`07`](07-integracao-web-router-template.md).
+6. Emita recibos em [`06`](06-recibos-de-acao.md), feche a borda web em
+   [`07`](07-integracao-web-router-template.md) e, se a aplicação precisar de permissões por
+   operação, aplique RBAC e o adaptador router em [`10`](10-rbac-e-adaptador-router.md).
 7. Antes de publicar, percorra o checklist de [`08`](08-operacao-diagnostico-producao.md) e feche
    senha, reset e recuperação manual em [`09`](09-recuperacao-e-ciclo-de-vida.md).
 
 ## Decisões e limites
 
-- [`../design/`](../design/) guarda o desenho de origem; [`../implementation/`](../implementation/)
-  registra o plano executado e [`../adr/`](../adr/) as decisões datadas. Onde o desenho divergir do
-  código, valem `MODULE.md`, rustdoc e testes verdes.
+- [`../design/`](../design/) guarda o desenho de origem e o plano executado; [`../adr/`](../adr/)
+  registra as decisões datadas. Onde o desenho divergir do código, valem `MODULE.md`, rustdoc e
+  testes verdes.
 - [`../evidence/`](../evidence/) contém medições com ambiente e fixture; não é contrato nem
   promessa de p99.
-- [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md)
+- [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md)
   lista o que ainda depende de humano/externo e impede chamar o candidato de pronto para produção.
 - Exemplos executáveis: [`crates/auth-auy/examples/quickstart.rs`](../../crates/auth-auy/examples/quickstart.rs),
   [`crates/auth-auy/tests/`](../../crates/auth-auy/tests/) e

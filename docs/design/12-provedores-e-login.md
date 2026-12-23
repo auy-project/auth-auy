@@ -15,7 +15,7 @@ adequadas (`openidconnect`, `oauth2`) e é homologado manualmente. O núcleo pos
 
 - `ProviderKind` fechado e política de provedor; Gmail é configuração/domínio da conta Google,
   não provedor; GitHub é OAuth-only + `/user`; Apple tem e-mail relay e não fornece `amr`
-  utilizável; gov.br declara selos/assurance explicitamente.
+  utilizável.
 - `AuthFlow`/tipos de tentativa de login puros: estados de início, callback, conclusão e
   cancelamento; `state`, `nonce` e verifier PKCE são handles opacos de uso único, ligados à
   tentativa/sessão pelo adaptador; replay/consumo repetido falha.
@@ -35,7 +35,7 @@ adequadas (`openidconnect`, `oauth2`) e é homologado manualmente. O núcleo pos
 
 ### 2.1 Provedores e política
 
-- `ProviderKind` fechado: `Google`, `Apple`, `GitHub`, `Discord`, `GovBr` (mais `Unknown` de
+- `ProviderKind` fechado: `Local`, `Google`, `Apple`, `GitHub`, `Discord` (mais `Unknown` de
   menor confiança apenas se a ADR de evolução exigir compatibilidade). Não existe `Gmail`.
 - Tabela de política por provedor no núcleo: capacidades declaradas (`Oidc`, `OAuthOnly`), se
   emite `id_token` (nunca autoriza API), se fornece `VerifiedEmail` (somente com
@@ -46,8 +46,8 @@ adequadas (`openidconnect`, `oauth2`) e é homologado manualmente. O núcleo pos
   `VerifiedIdentity`/política + ADR se mudar API pública; nunca um módulo de protocolo novo no
   crate. `tests/provider.rs` gera golden com dummy `SubjectId` e afirma que não existe variante
   `Gmail` nem lógica de issuer/HTTP no crate.
-- Certificado ICP-Brasil não entra: permanece adiado por `docs/design/03` §4; gov.br é a via
-  atual para quem possui certificado.
+- Certificado ICP-Brasil não entra: permanece fora do contrato até ADR própria; lacunas,
+  requisitos de certificado e disponibilidade em `docs/design/08-certificado-digital-icp-e-disponibilidade.md`.
 
 ### 2.2 Fluxo de login single-use
 
@@ -129,8 +129,8 @@ regra pura do fluxo e a opacidade dos tipos.
 
 ## 5. Definition of Done de A1
 
-- [ ] `ProviderKind`/política fechados; Gmail não é provedor; governança de Apple/GitHub/gov.br
-      refletida em testes/golden; certificado nativo ausente (adiado).
+- [ ] `ProviderKind`/política fechados; Gmail não é provedor; governança de Apple/GitHub/Discord
+      refletida em testes/golden; certificado ICP-Brasil fora do contrato.
 - [ ] `VerifiedIdentity`/`VerifiedEmail`/`SubjectId` opacos; nenhuma construção por `Default`,
       literal, `From<String>` ou resultado de provedor não verificado; fixtures ui/ui-pass verdes.
 - [ ] `AuthFlow` single-use com `state`/`nonce`/PKCE; replay, expiração, mismatch e cancelamento

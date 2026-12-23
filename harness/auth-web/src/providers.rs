@@ -1,4 +1,4 @@
-//! Adaptador de referência para provedores OIDC (Google, Apple, gov.br).
+//! Adaptador de referência para provedores OIDC (Google e Apple).
 //!
 //! Usa `openidconnect`/`oauth2` fixados no workspace para montar a autorização
 //! code + PKCE S256, trocar o código por tokens e validar o `id_token`. Endpoints,
@@ -39,7 +39,7 @@ use crate::provider_error::ProviderError;
     reason = "configuração imutável e explícita; booleans não têm default seguro"
 )]
 pub struct OidcProviderConfig {
-    /// Provedor OIDC suportado (Google, Apple ou gov.br).
+    /// Provedor OIDC suportado (Google ou Apple).
     pub kind: ProviderKind,
     /// Emissor fixado (HTTPS, sem query/fragmento).
     pub issuer: String,

@@ -3,13 +3,13 @@
 > **Atualização (2026-12-22):** o desenho de agente/mandato/confirmação foi implementado no
 > contrato e nos testes do workspace `0.1.0`; MCP, loop de agente e PSP continuam fora. O texto
 > abaixo preserva o desenho de origem; estado atual em
-> [`../implementation/README.md`](../implementation/README.md), [`../usage/README.md`](../usage/README.md)
+> [`../design/09-plano-executado.md`](../design/09-plano-executado.md), [`../usage/README.md`](../usage/README.md)
 > e [`../../MODULE.md`](../../MODULE.md).
 
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
 > **Norma:** [`../../MODULE.md`](../../MODULE.md) e `../../../MAIA-manifest/manifesto/`; em
 > divergência, o `MODULE.md` prevalece.
-> **Documento de conjunto:** [`../../../_NOTES/FRAMEWORK/docs/design/07-integracao-ia-profunda.md`](../../../_NOTES/FRAMEWORK/docs/design/07-integracao-ia-profunda.md).
+> **Documento de conjunto:** `FRAMEWORK/docs/design/07-integracao-ia-profunda.md` (fora deste repositório, na raiz do workspace auy).
 > **Relacionado:** [`04-mfa-assurance-e-liberacao.md`](04-mfa-assurance-e-liberacao.md),
 > [`05-recibos-de-acao.md`](05-recibos-de-acao.md),
 > [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md) e
@@ -177,7 +177,7 @@ quando a política exigir; o agente não satisfaz a própria confirmação.
 
 A máquina de estado (`proposed → dry_run → awaiting_confirmation → confirmed/rejected/expired`),
 o diff nomeado, o recibo, a idempotência e a retomada pertencem à operação/root sobre o
-`router-auy` 0.5.0 ([`07-integracao-ia-profunda.md`](../../../_NOTES/FRAMEWORK/docs/design/07-integracao-ia-profunda.md) §4).
+`router-auy` 0.5.0 (`FRAMEWORK/docs/design/07-integracao-ia-profunda.md`, §4).
 No router, `ConfirmationLedger::decide_async(&EffectRequest)` recebe o `Grant` verificado e a
 classe de efeito antes do handler; o encaixe exato, inclusive `Pending`/`Denied` e a relação com
 `Decision::Confirm`, está em [`07-consumo-do-router.md`](07-consumo-do-router.md). `ConfirmationId`/

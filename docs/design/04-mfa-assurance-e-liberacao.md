@@ -3,7 +3,7 @@
 > **Atualização (2026-12-22):** o desenho de assurance, step-up, MFA, risco e autorização foi
 > implementado e testado no workspace `0.1.0`; homologação de aparelhos/provedores reais segue
 > `manual pendente`. O texto abaixo preserva o desenho de origem; estado atual em
-> [`../implementation/README.md`](../implementation/README.md) e
+> [`../design/09-plano-executado.md`](../design/09-plano-executado.md) e
 > [`../usage/03-mfa-assurance-step-up.md`](../usage/03-mfa-assurance-step-up.md).
 
 > **Estado:** proposta de desenho. Não é contrato, não ativa gate, não autoriza release.
@@ -340,11 +340,12 @@ O contrato deve compilar sem nenhum fator concreto e sem dependência criptográ
 
 ## 6. Provedores opcionais e certificado digital
 
-- Google/Gmail, Apple, Discord e gov.br continuam `ProviderKind` + configuração OIDC no adaptador
+- Google/Gmail, Apple e Discord continuam `ProviderKind` + configuração OIDC no adaptador
   (`openidconnect`/`oauth2`); GitHub é OAuth-only + `/user`; nada disso muda com MFA.
-- Certificado digital ICP-Brasil continua **adiado** por [`03-provedores-e-meios.md`](03-provedores-e-meios.md):
-  usuários entram via gov.br; fluxo nativo X.509/CMS/mTLS exige consumidor real, dono de PKI e
-  `ADR-auth-012`, e bibliotecas potenciais (`x509-cert`, `rustls-webpki`, `openssl`/bindings)
+- Certificado digital ICP-Brasil continua **adiado** por [`03-provedores-e-meios.md`](03-provedores-e-meios.md)
+  e [`08-certificado-digital-icp-e-disponibilidade.md`](08-certificado-digital-icp-e-disponibilidade.md):
+  não há provedor público substituto; fluxo nativo X.509/CMS/mTLS exige consumidor real, dono de
+  PKI e ADR própria, e bibliotecas potenciais (`x509-cert`, `rustls-webpki`, `openssl`/bindings)
   ficam fora do crate até esse gatilho.
 
 ## 7. Fronteira de confiança
@@ -434,7 +435,7 @@ desenho ficam só as escolhas que atravessam a fronteira:
   proposta.
 - O levantamento das referências é leitura estática de commits rasos; alegações de runtime e
   segurança de bibliotecas upstream não foram auditadas.
-- A equivalência entre `AssuranceLevel`, selos gov.br, NIST AAL, ISO LoA e eIDAS depende de decisão
+- A equivalência entre `AssuranceLevel`, selos declarados, NIST AAL, ISO LoA e eIDAS depende de decisão
   humana; o crate declara, não certifica.
 - LGPD/privacidade e ICP-Brasil exigem validação jurídica, de segurança e de produto; este
   documento não é parecer legal.

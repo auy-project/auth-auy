@@ -38,7 +38,7 @@ posicionamento ajustáveis e logo centralizado com padding/borda, sem alterar o 
    sem a feature.
 7. **Documentação.** `USAGE.md`, `README.md`, `CHANGELOG.md`, `SKILL.md`, `llms.txt`,
    `llms-full.txt`, `docs/README.md`, `docs/usage/README.md`, `docs/adr/0023-...` e
-   `docs/implementation/README.md` atualizados.
+   `docs/design/09-plano-executado.md` atualizados.
 
 ## DoD verificável
 

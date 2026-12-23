@@ -264,7 +264,7 @@ Regras obrigatórias:
   JavaScript no envio básico. A cerimônia WebAuthn/OTP e a decisão MFA ficam no adaptador/root.
 - **Manual pendente:** teclado completo, AT (NVDA+Chrome, VoiceOver+Safari, TalkBack), contraste,
   zoom, browsers reais, dispositivos WebAuthn e provedores reais; veja
-  [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md).
+  [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 ## 6. Referência mínima e provas
 

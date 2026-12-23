@@ -1,4 +1,4 @@
-# 10 — Matriz de provas adversariais, profundas e remoção de gates
+# 20 — Matriz de provas adversariais, profundas e remoção de gates
 
 > **Estado:** matriz de referência; os testes unitários/de contrato/UI/adaptação do workspace
 > e os benchmarks Criterion do harness foram implementados; alocação é medida com `dhat` e os
@@ -182,7 +182,7 @@ efeito é removido sem cerimônia.
 - **Limites honestos:** DDoS volumétrico na borda; tempo constante no servidor não mede rede/
   canal lateral físico; WebAuthn/TOTP/passkey dependem de dispositivos/navegadores homologados;
   PQC é seam/ADR futura; certificado digital nativo adiado; recibo do serviço não é assinatura
-  qualificada do usuário; LGPD/assurance/gov.br exigem validação humana/jurídica.
+  qualificada do usuário; LGPD/assurance exigem validação humana/jurídica.
 
 ## 7. Estado atual
 

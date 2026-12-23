@@ -1,11 +1,12 @@
-# 09 — Sequência operacional e DoD por fase
+# 19 — Sequência operacional e DoD por fase
 
-> **Estado:** plano executado no workspace `0.1.0` candidato (A-1…A8 implementadas; A9 local
-> verde, release/publicação e evidência manual pendentes). Este documento preserva a **ordem
+> **Estado:** plano executado no workspace `0.1.0`; A-1…A8 implementadas e A9 local verde; a
+> publicação `0.1.0` segue [`ADR-auth-029`](../adr/0029-publicacao-0.1.0-risco-residual.md) e a
+> evidência manual permanece pendente. Este documento preserva a **ordem
 > prática de execução**: cada passo tem entrada, ação, saída, prova e critério de pronto. O
-> detalhe técnico de cada fase está nos documentos `00`–`08`; em dúvida, prevalecem `MODULE.md`,
+> detalhe técnico de cada fase está nos documentos `10`–`23`; em dúvida, prevalecem `MODULE.md`,
 > o desenho e a norma (`MAIA-manifest/manifesto/`, `project-guidelines/docs/`). A evidência do
-> estado atual está em [`11-aceite-release-e-manual.md`](11-aceite-release-e-manual.md).
+> estado atual está em [`aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 ## 1. Regras de execução
 
@@ -43,7 +44,7 @@ via dev-dependency. Ferramenta ausente não vira `pass`: o script deve listá-la
 ## 3. Fase A-1 — Fundação, rigor, workspace vazio e gates
 
 **Entrada:** desenho aprovado; sem `Cargo.toml`. **Especificação:**
-[`00-rigor-e-gates.md`](00-rigor-e-gates.md).
+[`10-rigor-e-gates.md`](10-rigor-e-gates.md).
 
 1. Abrir ADRs `ADR-auth-015` (no_std/futures/MSRV/toolchain; decisão commons-nosemântica) e
    `ADR-auth-016` (workspace, crates, features, publish order).
@@ -54,7 +55,7 @@ via dev-dependency. Ferramenta ausente não vira `pass`: o script deve listá-la
 4. Criar `tools/verify.sh`, `check_links.py`, `check_manifest.py`, `check_lints.py` e
    `.github/workflows/ci.yml`; ligar `sonar-project.properties` (token só em secret).
 5. Atualizar `docs/README.md`; validar `read_first` ou registrar a lista real por ADR (≤ 5).
-6. Injetar cada erro de base (§4 de `00`) e provar que o gate acusa; se não acusar, corrigir.
+6. Injetar cada erro de base (§4 de `10`) e provar que o gate acusa; se não acusar, corrigir.
 
 ```bash
 ./tools/verify.sh --strict
@@ -74,7 +75,7 @@ teste de remoção de A-1 registrado; nenhum domínio escrito; `verify` reporta 
 
 ## 4. Fase A0 — Contrato puro, tipos opacos, erros e semântica
 
-**Entrada:** A-1 verde 2×. **Especificação:** [`01-contrato-e-tipos.md`](01-contrato-e-tipos.md).
+**Entrada:** A-1 verde 2×. **Especificação:** [`11-contrato-e-tipos.md`](11-contrato-e-tipos.md).
 
 1. Resolver `read_first` real (recomendado: `MODULE.md`, `crates/auth-auy/auth.contract`,
    `crates/auth-auy/src/login.rs`, `src/login.test.rs`, `src/assurance.rs`; ≤ 5) e registrar a
@@ -103,7 +104,7 @@ registrado; `verify --strict` 2×.
 
 ## 5. Fase A1 — Provedores como política, login e identidade verificada
 
-**Entrada:** A0 verde 2×. **Especificação:** [`02-provedores-e-login.md`](02-provedores-e-login.md).
+**Entrada:** A0 verde 2×. **Especificação:** [`12-provedores-e-login.md`](12-provedores-e-login.md).
 
 1. Escrever testes vermelhos de `ProviderKind`/política, `AuthFlow` single-use, `VerifiedEmail`,
    `Assurance` declarada e golden de subject pseudônimo (fixture sentinela).
@@ -114,7 +115,7 @@ registrado; `verify --strict` 2×.
    inferida, subject/e-mail/CPF em `Debug`/golden/erro; provar `provider.config_only` via
    `cargo tree`/manifesto.
 4. Documentar que validação OIDC/OAuth real é de A8; nenhuma linha de protocolo entra no núcleo.
-5. Atualizar `auth.contract`, ADR de contrato e docs; executar remoção de A1 (ver `02` §5).
+5. Atualizar `auth.contract`, ADR de contrato e docs; executar remoção de A1 (ver `12` §5).
 
 ```bash
 ./tools/verify.sh --strict
@@ -130,7 +131,7 @@ explicitamente adiados a A8; `verify` 2×.
 
 ## 6. Fase A2 — Assurance, MFA, step-up, recuperação (contrato) e hardening
 
-**Entrada:** A1 verde 2×. **Especificação:** [`03-mfa-assurance-hardening.md`](03-mfa-assurance-hardening.md).
+**Entrada:** A1 verde 2×. **Especificação:** [`13-mfa-assurance-hardening.md`](13-mfa-assurance-hardening.md).
 
 1. Escrever testes vermelhos de `AmrLedger` (freshness inclusivo, `max_age=0`, `auth_time`
    ausente/futuro, sem downgrade, recovery não step-up), `StepUpPolicy`/`StepUpOutcome`,
@@ -157,7 +158,7 @@ bloqueando o aceite e registradas; `verify` 2×.
 
 ## 7. Fase A3 — Risco, consistência, autorização e `Decision`
 
-**Entrada:** A2 verde 2×. **Especificação:** [`04-risco-e-autorizacao.md`](04-risco-e-autorizacao.md).
+**Entrada:** A2 verde 2×. **Especificação:** [`14-risco-e-autorizacao.md`](14-risco-e-autorizacao.md).
 
 1. Escrever testes vermelhos de risco monotônico (só eleva), PII/CPF/e-mail/IP/documento em
    projeções, `SessionView` sem `authorized`, `AccessRequest` com escopo/tenant explícito,
@@ -186,7 +187,7 @@ de remoção; `verify` 2×.
 
 ## 8. Fase A4 — Agente, delegação, mandate e confirmação humana
 
-**Entrada:** A3 verde 2×. **Especificação:** [`05-agente-mandato-e-confirmacao.md`](05-agente-mandato-e-confirmacao.md).
+**Entrada:** A3 verde 2×. **Especificação:** [`15-agente-mandato-e-confirmacao.md`](15-agente-mandato-e-confirmacao.md).
 
 1. Escrever testes/fixtures vermelhos de `DelegationGrant`/`Scopes` sem wildcard/vazio, `Money`
    inteiro+moeda, mandato expirado/audiência errada/valor divergente, prompt hostil, agente
@@ -214,7 +215,7 @@ pendência de root explicitamente registrada; teste de remoção; `verify` 2×.
 
 ## 9. Fase A5 — Recibos de ação: núcleo puro
 
-**Entrada:** A4 verde 2×. **Especificação:** [`06-recibos-de-acao.md`](06-recibos-de-acao.md) A5.
+**Entrada:** A4 verde 2×. **Especificação:** [`16-recibos-de-acao.md`](16-recibos-de-acao.md) A5.
 
 1. Escrever primeiro fixtures/testes estruturais de `ActionClaim`/`ReceiptBody`/`ReceiptId`/
    `SignedReceipt`/`VerifiedReceipt`/portas; opacidade, sem payload cru/`Value`/actor string,
@@ -239,7 +240,7 @@ rollback mantém A4.
 
 ## 10. Fase A6 — Recibos: adaptador `auth-auy-receipts`
 
-**Entrada:** A5 verde 2×. **Especificação:** [`06-recibos-de-acao.md`](06-recibos-de-acao.md) A6.
+**Entrada:** A5 verde 2×. **Especificação:** [`16-recibos-de-acao.md`](16-recibos-de-acao.md) A6.
 
 1. Criar crate `auth-auy-receipts` separado, deps pinadas/auditadas (`sha2`,
    `ed25519-dalek`, codec CBOR/COSE escolhido, `blake3` opcional), `default = []`, sem `unsafe`.
@@ -271,7 +272,7 @@ confirmação atribuídas a A8.
 
 ## 11. Fase A7 — Adaptadores de fator, hardening, features e pacotes
 
-**Entrada:** A6 verde 2×. **Especificação:** [`07-adaptadores-e-features.md`](07-adaptadores-e-features.md).
+**Entrada:** A6 verde 2×. **Especificação:** [`17-adaptadores-e-features.md`](17-adaptadores-e-features.md).
 
 1. Anexar ADR de adaptadores/features/pins/parâmetros; criar crates `auth-auy-totp`,
    `auth-auy-webauthn`, `auth-auy-recovery` e, se aprovada, `auth-auy-adapters` (fachada sem
@@ -303,7 +304,7 @@ falha; package limpo; `verify` 2×; manual pendente documentado; rollback por ad
 ## 12. Fase A8 — Integração web, router, template e provedores de referência
 
 **Entrada:** A7 verde 2×. **Especificação:**
-[`08-integracao-web-router-e-template.md`](08-integracao-web-router-e-template.md).
+[`18-integracao-web-router-e-template.md`](18-integracao-web-router-e-template.md).
 
 1. Criar harness não publicado com `router-auy 0.5.0`, `template-auy 0.5.0`, `html-auy 0.4.0`,
    `openidconnect`/`oauth2` pinados.
@@ -334,8 +335,8 @@ teste de remoção; rollback do harness.
 ## 13. Fase A9 — Fechamento, provas profundas, aceite e publicação
 
 **Entrada:** A8 verde 2×. **Especificação:**
-[`10-provas-adversariais-e-remocao.md`](10-provas-adversariais-e-remocao.md) e
-[`11-aceite-release-e-manual.md`](11-aceite-release-e-manual.md).
+[`20-provas-adversariais-e-remocao.md`](20-provas-adversariais-e-remocao.md) e
+[`aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 1. Executar revisão final de todos os invariantes/`tests/ui`/`ui-pass`/golden; nenhum gate
    ativo sem teste de remoção; nenhum `not_run` exigido escondido.
@@ -343,17 +344,19 @@ teste de remoção; rollback do harness.
    decoder fuzz smoke, mutation scoped em `AmrLedger`/`StepUpPolicy`/`AuthzPolicy`/recibo,
    stress/crash-injection de stores/outbox, auditoria de dependências e segredos; registrar
    evidência/limites (fuzz não prova ausência; mutante sem sobrevivente injustificado).
-3. Rodar matriz final (comandos de `11` §2): fmt/clippy/test all+no-default/doc/links/typos/
+3. Rodar matriz final (comandos do [aceite](../ops/aceite-release-e-manual.md) §2): fmt/clippy/test all+no-default/doc/links/typos/
    deny/audit/machete/features/package list+dry-run/semver/Sonar/`verify` 2×.
 4. Confirmar pacote limpo (`_ref/`, `docs/ref/`, harness, target fora), `Cargo.lock`,
    `include`/`exclude`, versão SemVer inicial, `README`/`MODULE`/`USAGE`/`CHANGELOG`/`SKILL`/
    `llms*`/exemplos coerentes com o implementado; derivados regenerados por comando.
-5. Anexar decisões humanas: escopo de assurance/gov.br, LGPD/base legal, KMS/HSM/key ring,
-   certificado adiado, evidência manual browser/AT/dispositivos/provedores. Sem evidência,
+5. Anexar decisões humanas: escopo de assurance, LGPD/base legal, KMS/HSM/key ring,
+   certificado ICP-Brasil (lacunas e disponibilidade em
+   [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md)),
+   evidência manual browser/AT/dispositivos/provedores. Sem evidência,
    registrar `pending/manual` e limitar release.
 6. Publicar somente na ordem `auth-auy` → adaptadores → fachada (se houver), com tag no commit
    publicado, `cargo publish --dry-run --locked` e release notes; rollback de release registrado.
-7. Registrar estado final em `docs/implementation` e `CHANGELOG` (com data/versão reais); atualizar
+7. Registrar estado final em `docs/design` e `CHANGELOG` (com data/versão reais); atualizar
    `docs/README`/links.
 
 ```bash
@@ -366,14 +369,14 @@ cargo test --workspace --no-default-features --locked
 cargo package --workspace --list --locked
 ```
 
-**DoD A9:** todos os critérios de aceite de `11` verdes ou explicitamente `manual/pending` com
+**DoD A9:** todos os critérios de aceite do [aceite](../ops/aceite-release-e-manual.md) verdes ou explicitamente `manual/pending` com
 dono; `verify` 2×; pacote/dry-run/SemVer/Sonar verdes; remoção de todos os gates ativos
 registrada; nenhuma afirmação além da evidência; tag/release só após o aceite; rollback de
 release documentado.
 
 ## 14. Como registrar a evidência de cada fase
 
-Para cada fase, anexar em `docs/implementation/` (ou no ADR/commit quando for evidência
+Para cada fase, anexar em `docs/design/` (ou no ADR/commit quando for evidência
 pontual) um registro curto com:
 
 - data, commit, toolchain/versões de ferramentas (`rustc`, `cargo`, `cargo-deny`, etc.);

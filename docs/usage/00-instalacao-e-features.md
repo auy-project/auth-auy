@@ -4,7 +4,7 @@
 
 **Status: operacional.** A implementação é candidata `0.1.0`, verificada localmente e ainda
 **não publicada**. O que depende de provedor, navegador, aparelho ou revisão humana está
-`manual pendente` em [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md).
+`manual pendente` em [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 ## O que a biblioteca entrega
 
@@ -22,6 +22,8 @@ O desenho tem três camadas, e cada uma tem um dono claro:
 |---|---|---|
 | `auth-auy` (núcleo) | tipos e invariantes do domínio, `AuthEngine` sobre portas, política pura | I/O, HTTP, OIDC/OAuth, JWT/JWKS, cookies, hash, KDF, crypto, store persistente |
 | `auth-auy-{receipts,totp,webauthn,recovery,password}` (adaptadores) | protocolo/fator, canonicalização, assinatura, senha/Argon2id e verificação | decidir autorização, sessão, rota ou permissão; instalar subscriber global |
+| `auth-auy-rbac` (autorização) | `Permission`, `RoleId`, `Grants`, `RbacPolicy` e `MemoryGrantStore` | sessão, cookie, rota ou persistência de produção |
+| `auth-auy-router` (adaptador HTTP) | `HttpAuthorizer`, `AccessTable`, `SessionRuntime` e cookies `__Host-` sobre `router-auy 0.5.0` | regra de domínio, login/logout completos ou bearer/refresh |
 | composition root (`harness/auth-web` é referência) | store, relógio, chaves, cookies, CSRF, headers, provedores HTTP e UI | esconder regra de domínio dentro do handler ou transformar cookie/header em autoridade |
 
 `auth-auy` é `no_std + alloc`, `#![forbid(unsafe_code)]` e sem dependências normais no default.
@@ -44,6 +46,10 @@ auth-auy-webauthn = "0.1.0"
 auth-auy-recovery = "0.1.0"
 auth-auy-password = "0.1.0"
 
+# opcional: autorização por operação e adaptador HTTP
+auth-auy-rbac = "0.1.0"
+auth-auy-router = "0.1.0"
+
 # alternativa: uma fachada com as mesmas features, explícitas
 auth-auy-adapters = { version = "0.1.0", features = ["mfa-totp-qr", "action-receipts"] }
 ```
@@ -65,6 +71,8 @@ falha fechado com `ReceiptError::unsupported`.
 | `auth-auy-webauthn` `conditional-ui` | Conditional UI do WebAuthn | desligado |
 | `auth-auy-recovery` `std` | `std` em `getrandom`/`subtle` | desligado |
 | `auth-auy-password` `std` | `std` em `argon2`/`getrandom`; login local, troca, reset token e `CredentialReset` | desligado |
+| `auth-auy-rbac` `std` | `MemoryGrantStore` e `std` no núcleo; papéis/grants em memória para o adaptador | desligado |
+| `auth-auy-router` `telemetry` | spans/eventos DEBUG via `commons-auy`; o adaptador HTTP já exige `auth-auy/std` | desligado |
 | `auth-auy-adapters` `std` | encaminha `std` ao núcleo e aos adaptadores habilitados | desligado |
 | `auth-auy-adapters` `conditional-ui` | encaminha para `auth-auy-webauthn?/conditional-ui` | desligado |
 | `auth-auy-adapters` `mfa-totp`, `mfa-totp-qr`, `mfa-webauthn`, `mfa-recovery-codes`, `mfa-password` | reexporta o adaptador correspondente e suas capacidades | desligado |
@@ -116,6 +124,7 @@ existe em tempo de compilação (`MissingPolicy`/`PolicyConfigured`).
 | Agente ou automação agindo em nome de humano | `DelegationGrant`/`VerifiedDelegation`, `VerifiedMandate`, `ConfirmationPolicy` |
 | Prova offline de uma decisão/ação | `ReceiptBody` + `auth-auy-receipts` |
 | HTTP/browser | `router-auy` 0.5.0 no root; o harness mostra a ponte pronta |
+| Permissões por operação/tenant em rota autenticada | `auth-auy-rbac` + `auth-auy-router` (`RbacPolicyLoader`, `AccessTable`, `HttpAuthorizer`); ver [`10`](10-rbac-e-adaptador-router.md) |
 
 ## Limites que continuam valendo
 
@@ -127,7 +136,9 @@ existe em tempo de compilação (`MissingPolicy`/`PolicyConfigured`).
 - O `id_token` nunca autoriza API; APIs usam `access_token` conforme o destino.
 - O crate não bloqueia colagem/autofill nem impõe composição/rotação de senha, e não entrega tela
   de login (a referência de UI está no template/html e no harness).
-- Certificado digital nativo ICP-Brasil segue adiado (`ADR-auth-012`); o caminho suportado hoje é
-  gov.br. BLAKE3 é opt-in e não é FIPS; PQC/ML-DSA não está implementado (`docs/design/05`).
+- Certificado digital ICP-Brasil não está integrado (`ADR-auth-012`); o provedor público anterior
+  foi removido e os requisitos de certificado/disponibilidade estão em
+  [`design/08`](../design/08-certificado-digital-icp-e-disponibilidade.md). BLAKE3 é opt-in e não
+  é FIPS; PQC/ML-DSA não está implementado (`docs/design/05`).
 
 [Próximo →](01-engine-sessao-autorizacao.md)

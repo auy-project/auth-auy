@@ -21,21 +21,18 @@ pub enum ProviderKind {
     GitHub,
     /// Discord OAuth-only.
     Discord,
-    /// gov.br com selos/assurance explícitos.
-    GovBr,
     /// Provedor desconhecido, menor confiança e falha fechada.
     Unknown,
 }
 
 impl ProviderKind {
     /// Todos os provedores fechados.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 6] = [
         Self::Local,
         Self::Google,
         Self::Apple,
         Self::GitHub,
         Self::Discord,
-        Self::GovBr,
         Self::Unknown,
     ];
 
@@ -48,7 +45,6 @@ impl ProviderKind {
             Self::Apple => "apple",
             Self::GitHub => "github",
             Self::Discord => "discord",
-            Self::GovBr => "gov_br",
             Self::Unknown => "unknown",
         }
     }
@@ -79,7 +75,6 @@ impl ProviderKind {
                 true,
             ),
             Self::GitHub | Self::Discord => Self::oauth_only_policy(self),
-            Self::GovBr => Self::gov_br_policy(),
             Self::Unknown => Self::unknown_policy(),
         }
     }
@@ -106,19 +101,6 @@ impl ProviderKind {
             false,
             AssuranceLevel::Aal1,
             false,
-            true,
-        )
-    }
-
-    const fn gov_br_policy() -> ProviderPolicy {
-        ProviderPolicy::new(
-            Self::GovBr,
-            FlowCapability::Oidc,
-            true,
-            false,
-            true,
-            AssuranceLevel::Aal3,
-            true,
             true,
         )
     }

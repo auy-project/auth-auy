@@ -60,8 +60,8 @@ auth-auy/
 ├── deny.toml                      # advisory/licença/fonte/wildcard
 ├── .cargo/config.toml             # nada de registry alternativo; flags reproduzíveis
 ├── docs/
-│   ├── README.md                  # mapa + link para implementation
-│   └── implementation/            # este plano
+│   ├── README.md                  # mapa e índices por área
+│   └── design/                    # desenho e plano executado
 ├── tools/
 │   ├── verify.sh                  # caminho único; subcomandos e saída estrita
 │   ├── check_links.py             # links relativos, sem caminho absoluto
@@ -183,7 +183,7 @@ CI (`.github/workflows/ci.yml`) mínimo de A-1:
    advisory/licença sem allowlist, wildcard, link morto, feature quebrada) e verificar que o gate
    acusa. Se um gate não mudar diff/erro/custo, remova-o e registre no ADR.
 9. Registrar os números observados (tempo de `verify`, versões de ferramentas, saída de `cargo
-   metadata`/`deny`/`package --list`) em `docs/implementation/` sem transformar medição em
+   metadata`/`deny`/`package --list`) em `docs/design/` sem transformar medição em
    promessa de campanha.
 
 ## 4. Provas negativas obrigatórias

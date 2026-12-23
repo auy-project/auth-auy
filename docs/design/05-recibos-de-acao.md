@@ -12,7 +12,7 @@
 > [`04-mfa-assurance-e-liberacao.md`](04-mfa-assurance-e-liberacao.md),
 > [`06-integracao-web-e-empacotamento.md`](06-integracao-web-e-empacotamento.md) e
 > [`07-consumo-do-router.md`](07-consumo-do-router.md).
-> **Referência de conjunto:** [`../../../_NOTES/FRAMEWORK/docs/design/07-integracao-ia-profunda.md`](../../../_NOTES/FRAMEWORK/docs/design/07-integracao-ia-profunda.md).
+> **Referência de conjunto:** `FRAMEWORK/docs/design/07-integracao-ia-profunda.md` (fora deste repositório).
 
 ## 0. Veredito
 

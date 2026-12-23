@@ -3,7 +3,9 @@
 
 **Status: operacional local.** Provas: `crates/auth-auy/tests/lifecycle.rs`,
 `crates/auth-auy-password/tests/password.rs`, `crates/auth-auy-totp/src/tests.rs`,
-`crates/auth-auy-webauthn/src/tests.rs` e `crates/auth-auy-recovery/src/tests.rs`. Envio real
+`crates/auth-auy-webauthn/src/tests.rs`, `crates/auth-auy-recovery/src/tests.rs` e a composição
+integrada `harness/auth-web/tests/local_flows.rs` (login local, TOTP step-up, recovery code, reset
+por token e reset manual com os adaptadores reais no registro). Envio real
 de token, revisão de suporte e aparelho/fator físico continuam `manual pendente`.
 
 ## O princípio
@@ -264,7 +266,7 @@ auditoria de suporte; a lib não grava log de auditoria próprio.
   Esquecer um deixa a credencial viva; trate o registro como parte da composição testada.
 - Entrega de token de reset, notificação ao usuário, retenção de evidência e aprovação de dois
   operadores são decisões do root/processo de suporte.
-- O fluxo não substitui gov.br/OIDC ou certificado; apenas fecha a recuperação quando todos os
+- O fluxo não substitui OIDC/OAuth ou certificado; apenas fecha a recuperação quando todos os
   fatores se perderam.
 
 [Índice](README.md)

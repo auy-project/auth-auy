@@ -166,7 +166,7 @@ Nenhum desses testes existe ainda; são nomes de desenho.
 ## 7. Limites honestos
 
 - Não houve execução de Casbin/Cedar/OpenFGA/OPA; afirmações de comportamento são leitura estática.
-- As referências não implementam KYC/identidade profunda no sentido brasileiro (ICP-Brasil, gov.br,
+- As referências não implementam KYC/identidade profunda no sentido brasileiro (ICP-Brasil,
   bases cadastrais); `RiskEngine`/`ConsistencyChecker` são proposta, não padrão consolidado.
 - A conformidade LGPD depende de base legal, finalidade, minimização, transparência, contrato com
   operadores e decisão humana; uma biblioteca não a certifica.

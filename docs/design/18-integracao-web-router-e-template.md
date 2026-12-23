@@ -191,8 +191,10 @@ obrigatórios a provar com dublês locais e configuração fixa:
   contra mix-up; discovery/JWKS/endpoints fixados pela configuração HTTPS, sem URL do request,
   proteção SSRF/DNS rebinding, timeout/limite de resposta; `client_secret`/chave privada só no
   root, Apple `client_secret` curto e rotação; GitHub OAuth-only valida `/user`/PKCE/state;
-  Discord/gov.br seguem política de `ProviderKind`; gov.br mapeia selos/`amr` conforme roteiro
-  sem CPF no contrato; Gmail é Google (domínio é política), Apple e-mail relay não é identidade.
+  Discord segue política de `ProviderKind`; Gmail é Google (domínio é política), Apple e-mail
+  relay não é identidade. Certificado ICP-Brasil permanece fora do contrato e fora do harness
+  até ADR própria, com lacunas em
+  [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md).
 - Nenhum `id_token` entra em header de API; só `access_token` autorizado pelo destino; callback
   responde `no-store`/`no-referrer`; código/token não entra em log/Referer/telemetria; erro de
   provedor/protocolo é genérico ao cliente e auditável sem PII.

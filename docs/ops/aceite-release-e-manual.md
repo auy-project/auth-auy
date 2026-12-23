@@ -1,13 +1,13 @@
-# 11 — Aceite, empacotamento, publicação e evidência manual
+# Aceite, empacotamento, publicação e evidência manual
 
-> **Estado:** workspace candidato `0.1.0` implementado e verificado localmente; **não publicado**,
-> sem tag/release. Critérios locais 1–11 e 13–14 (parte local) verdes; itens que dependem de
-> ferramenta externa/CI/humano ficam `not_run`/`pending`. **Norma:** [`../../MODULE.md`](../../MODULE.md),
-> [`../../../MAIA-manifest/manifesto/`](../../../MAIA-manifest/manifesto/) e
+> **Estado:** release `0.1.0` (primeira publicação, escopo biblioteca/laboratório conforme
+> [`ADR-auth-029`](../adr/0029-publicacao-0.1.0-risco-residual.md)); evidência humana/externa
+> continua `pending`/`not_run`. Critérios locais 1–11 e 13–14 (parte local) verdes; Norma:
+> [`../../MODULE.md`](../../MODULE.md), [`../../../MAIA-manifest/manifesto/`](../../../MAIA-manifest/manifesto/) e
 > `project-guidelines/docs/02-verificacao.md`, `03-testes.md`, `11-publicacao-semver.md`,
 > `12-verificacao-formal-e-qualidade.md`. **Documentos operacionais:**
-> [`09-sequencia-e-dod.md`](09-sequencia-e-dod.md) e
-> [`10-provas-adversariais-e-remocao.md`](10-provas-adversariais-e-remocao.md).
+> [`19-sequencia-e-dod.md`](../design/19-sequencia-e-dod.md) e
+> [`20-provas-adversariais-e-remocao.md`](../design/20-provas-adversariais-e-remocao.md).
 
 ## 1. Critérios de aceite final (A9)
 
@@ -17,7 +17,7 @@ executado 2× sem editar entre as rodadas.
 
 | # | Critério | Comando/evidência exigida | Estado hoje |
 |---|---|---|---|
-| 1 | A-1…A8 completos com gate local | `docs/implementation/`; `./tools/verify.sh --strict` 2× | `pass` local |
+| 1 | A-1…A8 completos com gate local | `docs/design/`; `./tools/verify.sh --strict` 2× | `pass` local |
 | 2 | Rigor Rust: fmt, clippy (all + no-default), testes (all + no-default), doc, links, typos, deny, machete, instrumentação, bench-compile, `--locked` | saída do gate local; MSRV `1.92` / toolchain `1.100.1`; `cargo audit`/`cargo hack` externos | `pass` local (verify); `cargo audit`/`hack`: `external_not_run` |
 | 3 | Núcleo `no_std + alloc`, sem dependência proibida no default; `telemetry` é feature opt-in | `cargo tree -p auth-auy --no-default-features`; `tests/boundary_imports.rs`; `tests/core_contract.rs`; ADR-015/016/021; `check_instrumentation.py` | `pass` local |
 | 4 | Contrato/opacidade: `tests/ui` + `tests/ui-pass` verdes | `cargo test -p auth-auy --test ui --locked`; `tests/core_contract.rs` | `pass` local |
@@ -28,8 +28,8 @@ executado 2× sem editar entre as rodadas.
 | 9 | Recibos A5–A6: core opaco/puro; CBOR canônico; SHA-256 default; BLAKE3 opt-in fail-closed; Ed25519; `ReceiptId` determinístico; key ring/rotação; sem PII | `cargo test -p auth-auy-receipts --all-features --locked`; `--no-default-features`; `harness/auth-web/tests/outbox.rs` | `pass` local |
 | 10 | Adaptadores A7: TOTP/WebAuthn/recovery com replay/uso único/KDF/gate/redação; features/telemetria sem vazamento | testes por adaptador; `cargo test --workspace --all-features` + `--no-default-features`; `check_instrumentation.py`; `package-list` | `pass` local; dispositivo real `pending` |
 | 11 | Integração web A8: `AuthBridge`/`BridgeLedger`/`Grant`; cookies/CSRF/Origin/headers/CSP/cache/CORS/returnTo; view tipada; OIDC/OAuth de referência; OTP único; outbox idempotente | `harness/auth-web` em `verify`; testes `integration`/`web`/`providers*`/`oauth_only`/`outbox` | `pass` local (referência); provedor real `pending` |
-| 12 | Provas profundas: property ampla, fuzz decoder/callback, mutação, stress/crash-injection, benchmark e alocação | [`10`](10-provas-adversariais-e-remocao.md) §4; [`../evidence/2026-12-22-perf.md`](../evidence/2026-12-22-perf.md); `tests/allocations.rs`; `cargo bench -p auth-auy-harness --all-features --bench auth` | benchmarks e alocação `pass` (host/árvore registrados); fuzz/mutação/stress amplo `not_run` |
-| 13 | Documentação/derivados: README, MODULE, `auth.contract`, docs/design/implementation/usage/ref, USAGE, CHANGELOG, SKILL, llms*, ADRs, links coerentes | `check_links`, `check_manifest`, `doc.build`, `cargo package --list`, revisão de diff | `pass` local (após este diff) |
+| 12 | Provas profundas: property ampla, fuzz decoder/callback, mutação, stress/crash-injection, benchmark e alocação | [`20`](../design/20-provas-adversariais-e-remocao.md) §4; [`../evidence/2026-12-22-perf.md`](../evidence/2026-12-22-perf.md); `tests/allocations.rs`; `cargo bench -p auth-auy-harness --all-features --bench auth` | benchmarks e alocação `pass` (host/árvore registrados); fuzz/mutação/stress amplo `not_run` |
+| 13 | Documentação/derivados: README, MODULE, `auth.contract`, docs de `design`, `ops`, `usage` e `ref`, USAGE, CHANGELOG, SKILL, llms*, ADRs, links coerentes | `check_links`, `check_manifest`, `doc.build`, `cargo package --list`, revisão de diff | `pass` local (após este diff) |
 | 14 | Empacotamento/SemVer/publicação: pacote limpo, `--dry-run --locked`, ordem folha→raiz, versão, tag, CI/Sonar | `cargo package --list`; `cargo publish --dry-run --locked`; `cargo semver-checks` (após baseline); CI/Sonar | package-list `pass`; dry-run/publicação/tag/Sonar/semver `external_not_run` |
 | 15 | Qualidade contínua: SonarQube com quality gate bloqueante; Verus opcional só com ADR | CI Sonar + `sonar-project.properties`; ADR Verus se adotado | `not_run` |
 | 16 | Evidência humana/externa (manual): navegadores/AT/dispositivos/provedores/LGPD/PQC/KMS/DDoS | dossiê manual com dispositivo/versão/data/executor | `pending` |
@@ -52,7 +52,7 @@ cargo test --workspace --all-features --locked
 cargo test --workspace --no-default-features --locked
 cargo bench --workspace --no-run --locked
 cargo bench -p auth-auy-harness --all-features --bench auth
-cargo nextest run -E 'package(auth-auy)'   # runner declarado em MODULE.md, se disponível
+python3 tools/gen_llms.py --check
 cargo deny check
 cargo audit
 cargo machete
@@ -68,12 +68,16 @@ python3 tools/check_instrumentation.py
 typos
 ```
 
-Quando o CLI MAIA existir no workspace consumidor:
+Os derivados de contexto para agentes são locais e verificáveis sem CLI externo:
 
 ```bash
-cargo run -p auy -- ctx module=auth --brief      # ≤ 12.288 bytes, < 1 s
-cargo run -p auy -- verify module=auth --strict  # 2× seguidas
+cat llms-full.txt                              # contexto completo em inglês
+python3 tools/gen_llms.py --check              # confere bytes de llms.txt/llms-full.txt
+git status --porcelain                         # árvore limpa para a tag de release
 ```
+
+Enquanto o CLI MAIA (`cargo run -p auy -- ...`) não existir no workspace consumidor, os comandos
+do CLI continuam `not_run` e não substituem o `./tools/verify.sh --strict`.
 
 Ferramenta obrigatória local ausente vira `not_run` com dono/`required_at` e `--strict` falha;
 gates externos (cargo-hack, cargo-audit, fuzz, mutação, Sonar, semver) são impressos como
@@ -112,25 +116,25 @@ executado, fica `pending`/`manual`, nunca `pass`.
 | Acessibilidade | teclado completo (Tab/Shift+Tab/Enter/Space/Escape/diálogo), foco visível/retorno, labels/erros, live region `status`, contraste ≥4.5/3:1, zoom/texto, reduced-motion/forced-colors; NVDA+Chrome, VoiceOver+Safari, TalkBack | especialista a11y/root | `pending` |
 | Passkeys/WebAuthn | Conditional UI/fallback sem API, botão explícito, RP ID/origem, UV, discoverable/login, step-up com `allowCredentials` do usuário ativo, `userHandle`, backup/sincronização, AAGUID como sinal; dispositivos/hardware/plataformas homologados | segurança/root + dispositivos | `pending` |
 | TOTP/recovery | app autenticador real, skew/relógio, replay/concorrência, limite/backpressure, calibração Argon2id, código 256 bits, consumo único e revogação de sessões | segurança/root | `pending` |
-| Provedores OIDC/OAuth | fluxo real em sandbox/produção de Google (Gmail como configuração), Apple (relay/`form_post`/client_secret curto), GitHub OAuth-only, Discord e gov.br; validação de `iss`/RFC 9207/`aud`/PKCE/redirect; nenhum `id_token` em API | root + conta de teste | `pending` |
+| Provedores OIDC/OAuth | fluxo real em sandbox/produção de Google (Gmail como configuração), Apple (relay/`form_post`/`client_secret` curto), GitHub OAuth-only e Discord; validação de `iss`/RFC 9207/`aud`/PKCE/redirect; nenhum `id_token` em API | root + conta de teste | `pending` |
 | Cripto/chaves | revisão independente de Ed25519/CBOR/canonicalização/key ring/rotação/revogação; KMS/HSM em produção se emitir recibo; plano/ADR para PQC (ML-DSA/SLH-DSA/híbrido) e limites; BLAKE3 vs SHA-256 medido no caso real | cripto/segurança | `pending` |
 | LGPD/privacidade | base legal/finalidade/retenção de sinais/`IdentityEvidence` e logs; validação de que CPF/PII não entram no contrato; revisão DPO quando aplicável | jurídico/DPO + produto | `pending` |
-| Certificado digital | continua adiado; só reabrir com consumidor real + `ADR-auth-012` (raízes, CRL/OCSP, proxy header, CPF fora, fixtures) | produto/PKI | `deferred` |
+| Certificado digital | não integrado; só reabrir com consumidor real + ADR própria; lacunas, requisitos de certificado, revogação e disponibilidade em [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md); homologar A1/A3, browsers/OS/token, CRL/OCSP e runbook | produto/PKI | `deferred` |
 | Desempenho/campo | baseline p75 mobile LCP ≤2,5 s / INP ≤200 ms / CLS ≤0,1 em página real de login/callback, sem terceiros bloqueando; Argon2id calibrado/CPU/memória/fila/backpressure; DDoS volumétrico na borda (Caddy/CDN) | performance/ops | `pending` |
-| Disponibilidade/DDoS | revisão de admissão/rate-limit/backpressure no root/borda; não atribuir DDoS volumétrico ao crate; incidentes/limites registrados | ops/segurança | `pending` |
+| Disponibilidade/DDoS | revisão de admissão/rate-limit/backpressure no root/borda; DDoS volumétrico na borda; para certificado, CRL/OCSP, NTP, bundle, alertas e falha fechada conforme [`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md); incidentes/limites registrados | ops/segurança | `pending` |
 
 ## 5. Decisão de release e limites
 
 | Situação observada | Ação |
 |---|---|
 | Critérios 1–15 verdes, 16 com evidência humana completa para o escopo | Publicar `0.1.0` na ordem folha→raiz, tag no commit publicado; registrar limitações residuais honestas |
-| Critérios locais verdes, itens manuais críticos (AT/navegador/provedor/LGPD/assurance/gov.br/KMS) pendentes | **Não declarar pronto nem “production-ready”**; release só com ADR humana explícita de risco residual, dono, validade e escopo restrito (protótipo/laboratório); nunca publicar como `1.0`/conformidade |
+| Critérios locais verdes, itens manuais críticos (AT/navegador/provedor/LGPD/assurance/KMS) pendentes | **Não declarar pronto nem “production-ready”**; release só com ADR humana explícita de risco residual, dono, validade e escopo restrito (protótipo/laboratório); nunca publicar como `1.0`/conformidade |
 | Gate ativo falha, waiver sem dono/validade, role crítica `not_run` ou `not_verified` não resolvido | Bloquear publicação; corrigir causa/base ou registrar ADR de exceção com prazo; `waived` continua no relatório e não conta como `pass` em `--strict` |
-| Dúvida sobre correção criptográfica, canonicalização, assurance/gov.br ou LGPD | Bloquear release de recibo/assurance/MFA afetado; revisar com especialista/DPO antes de publicar; não improvisar “fallback” |
+| Dúvida sobre correção criptográfica, canonicalização, assurance ou LGPD | Bloquear release de recibo/assurance/MFA afetado; revisar com especialista/DPO antes de publicar; não improvisar “fallback” |
 | Publicação parcial/rollback | Publicar somente adapters cujo pacote/contrato estejam verdes e documentar; versão quebrada não é corrigida movendo tag; novo patch/minor com nota de migração |
 
-**Estado final nesta árvore:** implementação e documentação do candidato `0.1.0` concluídas;
-gate local `./tools/verify.sh --strict` verde 2×; nenhuma tag, publicação ou release foi feita.
-Próximo passo autorizado exige commit fixado, evidência humana/externa anexada e decisão explícita
-de release; `cargo publish --dry-run --locked` e `cargo semver-checks` só fazem sentido após essa
-decisão e, para o segundo, após existir baseline publicado.
+**Estado desta árvore:** implementação e documentação da release `0.1.0` concluídas; gate
+local `./tools/verify.sh --strict` verde 2×; decisão humana de publicação com risco residual em
+[`ADR-auth-029`](../adr/0029-publicacao-0.1.0-risco-residual.md); itens humanos/externos e
+`cargo semver-checks` pós-baseline continuam `pending`/`not_run`. A publicação segue a ordem
+folha→raiz e a tag `v0.1.0` identifica o commit publicado; não reescreva versão ou tag existente.

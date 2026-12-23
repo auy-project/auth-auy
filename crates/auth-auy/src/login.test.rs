@@ -175,10 +175,10 @@ fn identity_email_requires_verified_claim() {
     assert!(VerifiedEmail::try_new_verified("not-an-email").is_err());
     let email = VerifiedEmail::try_new_verified("ok@example.invalid").unwrap();
     let result = VerifiedIdentity::from_provider_evidence(
-        ProviderKind::GovBr,
+        ProviderKind::Local,
         SubjectId::try_new("pseudo-6e9bd1c7").unwrap(),
-        AssuranceLevel::Aal1,
-        AuthenticationMethod::Federated,
+        AssuranceLevel::Aal2,
+        AuthenticationMethod::Totp,
         Some(email),
     );
     assert!(result.is_err());
@@ -218,8 +218,4 @@ fn provider_policy_matrix_is_closed_and_no_gmail() {
     );
     assert!(ProviderKind::Apple.policy().emits_id_token());
     assert!(!ProviderKind::Apple.policy().amr_supported());
-    assert_eq!(
-        ProviderKind::GovBr.policy().max_assurance(),
-        AssuranceLevel::Aal3
-    );
 }

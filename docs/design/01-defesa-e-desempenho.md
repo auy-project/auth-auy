@@ -2,7 +2,7 @@
 
 > **Atualização (2026-12-22):** as provas locais e benchmarks foram implementados no workspace
 > `0.1.0`; evidência manual/externa continua pendente. O texto abaixo preserva o desenho de origem;
-> estado atual em [`../implementation/README.md`](../implementation/README.md) e
+> estado atual em [`../design/09-plano-executado.md`](../design/09-plano-executado.md) e
 > [`../usage/`](../usage/README.md).
 
 **Status: rascunho, não é contrato nem medição.** Não há crate, teste, golden, sidecar ou
@@ -56,7 +56,7 @@ dependem de teste real e revisão humana; os detalhes de borda ficam em [`06`](0
 
 Fronteira de dados: `iss`, `aud`, `exp`, assinatura, `amr` e `acr` são **dados** até o adaptador
 validar; `id_token` nunca é autorização de API; `subject` é pseudônimo interno; CPF fica no adaptador
-gov.br/consumidor, nunca em golden/`ctx`/log. O `router-auy` 0.5.0 recebe apenas decisões traduzidas
+ou no consumidor, nunca em golden/`ctx`/log. O `router-auy` 0.5.0 recebe apenas decisões traduzidas
 pelo root (`Authorizer::decide`, `Authorization`/`Grant`, `ConfirmationLedger`).
 
 ## 4. Invariantes e provas
@@ -104,5 +104,5 @@ ADR no mesmo diff e teste de remoção; se desligá-lo não muda diff/erro/custo
 
 Não há implementação, compilação, teste, golden, medição, homologação de provedor/navegador nem
 auditoria das bibliotecas upstream. A tese/MAIA prova forma, não correção de domínio, segurança real,
-conformidade LGPD/gov.br ou acessibilidade de pessoas reais. CPF, assurance e certificado digital
+conformidade LGPD ou acessibilidade de pessoas reais. CPF, assurance e certificado digital
 exigem decisão humana; nenhuma afirmação de conformidade é feita aqui.

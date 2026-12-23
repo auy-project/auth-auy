@@ -11,9 +11,12 @@ números variam com CPU, carga e perfil de custódia. Regras:
   fixture.
 - Resultados não prometem p75/LCP de navegador, DDoS de borda, Argon2id calibrado por host de
   produção nem conformidade; esses limites permanecem em
-  [`../implementation/11-aceite-release-e-manual.md`](../implementation/11-aceite-release-e-manual.md).
+  [`../ops/aceite-release-e-manual.md`](../ops/aceite-release-e-manual.md).
 
 ## Relatórios
 
 - [`2026-12-22-perf.md`](2026-12-22-perf.md) — baseline inicial de recibos, step-up, hardening e
   KDF (inclui `BlockingRecoveryKdf` e telemetria ligada/desligada).
+- [`2026-12-22-lote14-rbac-router.md`](2026-12-22-lote14-rbac-router.md) — validação estática,
+  testes, gate estrito e revisão independente do lote RBAC/`auth-auy-router` (sem benchmark
+  comparativo).

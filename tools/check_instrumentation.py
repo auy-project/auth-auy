@@ -13,6 +13,8 @@ PUBLISHED = (
     "auth-auy-totp",
     "auth-auy-webauthn",
     "auth-auy-password",
+    "auth-auy-rbac",
+    "auth-auy-router",
     "auth-auy-receipts",
 )
 FACADE = "auth-auy-adapters"

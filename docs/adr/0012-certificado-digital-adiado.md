@@ -4,9 +4,12 @@
 
 ## Decisão
 
-Não implementar X.509, CMS, mTLS nem validação de certificado ICP-Brasil neste ciclo. O fluxo
-current para quem tem certificado é gov.br; a abertura de certificado nativo exige novo gatilho em
-`docs/design/03` §4, ADR, invariante própria, vetores e revisão de criptografia.
+Não implementar X.509, CMS, mTLS nem validação de certificado ICP-Brasil neste ciclo. O provedor
+OIDC público anterior foi removido do contrato e do harness de referência; não há provedor público
+substituto. A abertura de certificado exige nova ADR, gatilho em `docs/design/03` §4, requisitos de
+certificado e disponibilidade em
+[`../design/08-certificado-digital-icp-e-disponibilidade.md`](../design/08-certificado-digital-icp-e-disponibilidade.md),
+invariante própria, vetores e revisão de criptografia.
 
 ## Consequências
 

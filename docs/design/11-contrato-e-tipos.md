@@ -163,7 +163,7 @@ cru no caminho de autorização):
 6. Escrever `tests/semantic_exhaustive.rs` e `tests/ui.rs`; rever cada `.stderr` em diff, sem
    caminho absoluto/usuário/hash de ambiente.
 7. Atualizar `MODULE.md` (se a lista de contratos públicos mudou; adicionar tipo público exige
-   entrada/ADR), `docs/implementation` e docs de uso futuros; nunca editar derivados à mão.
+   entrada/ADR), `docs/design` e docs de uso futuros; nunca editar derivados à mão.
 8. Rodar `./tools/verify.sh --strict` duas vezes; depois o teste de remoção de A0 (trocar campo
    privado por público, remover `#[non_exhaustive]`/construtor validado, adicionar `Default`,
    `HashMap`/`SystemTime::now`/dependência proibida, omitir braço semântico) e confirmar que os

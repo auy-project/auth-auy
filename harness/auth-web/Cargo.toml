@@ -12,7 +12,7 @@ publish = false
 default = []
 
 [dependencies]
-auth-auy = { workspace = true, features = ["telemetry"] }
+auth-auy = { workspace = true, features = ["std", "telemetry"] }
 auth-auy-recovery = { workspace = true, features = ["std", "telemetry"] }
 commons-auy = { workspace = true }
 tokio = { workspace = true }
@@ -30,10 +30,15 @@ base64 = { workspace = true }
 subtle = { workspace = true }
 
 [dev-dependencies]
+auth-auy-password = { workspace = true }
 auth-auy-receipts = { workspace = true, features = ["std", "blake3", "telemetry"] }
+auth-auy-totp = { workspace = true }
+auth-auy-webauthn = { workspace = true }
 criterion = { workspace = true }
 dhat = { workspace = true }
+totp-rs = { workspace = true }
 tracing = { workspace = true }
+webauthn-rs = { workspace = true }
 
 [lints]
 workspace = true
