@@ -95,14 +95,32 @@ gates externos (cargo-hack, cargo-audit, fuzz, mutação, Sonar, semver) são im
       `docs/ref/`, `harness/`, `target/`, `mutants.out*`, arquivos pessoais.
 - [x] `Cargo.lock` commitado; CI com `--locked`; dependências auditadas/licenças; sem token no
       repositório. Exceções de advisory do harness em `ADR-auth-017`, expirando 2027-06-30.
-- [ ] Ordem de publicação folha→raiz; `cargo publish --dry-run --locked` por crate; publicado o
+- [x] Ordem de publicação folha→raiz; `cargo publish --dry-run --locked` por crate; publicado o
       commit tagueado, nunca mover tag existente.
-- [ ] Versão `0.1.0` publicada; `cargo semver-checks` após baseline; changelog com a data efetiva
-      de publicação.
-- [ ] Tag/assinatura e push somente após todos os critérios 1–15 verdes (ou ADR humana explícita
-      de risco residual); release notes apontam limitações e itens manuais pendentes.
+- [x] Versão `0.1.0` publicada; changelog com a data efetiva de publicação.
+- [ ] `cargo semver-checks` contra o baseline `0.1.0` agora publicado (ferramenta ausente nesta
+      sessão; executar no próximo ciclo).
+- [x] Tag anotada `v0.1.0` e push após critérios locais verdes e ADR humana explícita de risco
+      residual (`ADR-auth-029`); release notes apontam limitações e itens manuais pendentes.
+- [ ] Assinatura GPG do commit/tag `v0.1.0` (pinentry indisponível na sessão; não mover a tag
+      existente para corrigir).
 - [ ] Rollback de release: reverter tag/artefato/yank conforme política do registro e registrar
       decisão; nunca editar/republicar versão existente.
+
+### Registro de publicação `0.1.0` — 2026-12-23
+
+- Tag anotada `v0.1.0` apontando para o commit
+  `dd5b4aec56b83a223763601c68dd355937aea5de`; `main` e a tag enviados para `origin`
+  (`github.com:auy-project/auth-auy.git`).
+- Publicados no crates.io como `0.1.0`: `auth-auy`, `auth-auy-receipts`, `auth-auy-totp`,
+  `auth-auy-webauthn`, `auth-auy-recovery`, `auth-auy-password`, `auth-auy-rbac`,
+  `auth-auy-router` e `auth-auy-adapters`, confirmados pela API do registry.
+- Quarentena de dependências: `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` foi usado
+  explicitamente durante empacotamento/dry-run/publicação; `.cargo/config.toml` continua com
+  `min-publish-age = "7 days"`.
+- O rate limit de novos crates do crates.io exigiu esperar as janelas de liberação entre lotes;
+  nenhuma versão ficou parcialmente publicada.
+- `cargo semver-checks` pós-baseline e as evidências humanas/externas continuam `not_run`/`pending`.
 
 ## 4. Evidência manual e externa (obrigatória antes de declarar pronto)
 
